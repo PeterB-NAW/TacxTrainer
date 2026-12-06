@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TacxTrainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#e4e2dc;--acc:#2f6b4f;--acc2:#e8f1ec;--warn:#b4541a;
+--z1:#a9b0b6;--z2:#5b8fd6;--z3:#4fa36e;--z4:#e2b93b;--z5:#e07b32;--z6:#c9473d}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#ecebe7;--mut:#9c9a94;--line:#33322f;--acc:#6fbf94;--acc2:#1f2d26}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 12px 0 0;font-weight:650}
+.grow{flex:1}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--mut)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.pill{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--line);color:var(--mut)}
+.pill.ok{background:var(--acc2);color:var(--acc)}
+label.ftp{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+label.ftp input{width:70px;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
+main{display:grid;grid-template-columns:290px 1fr;gap:18px;padding:18px 20px;max-width:1400px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+#weeks{max-height:calc(100vh - 110px);overflow:auto;padding:6px}
+.wk{padding:9px 10px;border-radius:9px;margin-bottom:4px}
+.wk.now{background:var(--acc2)}
+.wk .h{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.wk .h b{color:var(--ink)}
+.wk .ds{display:flex;gap:5px;margin-top:6px}
+.wk .ds button{flex:1;padding:4px 0;font-size:13px}
+.wk .ds button.sel{outline:2px solid var(--acc)}
+.wk .ds button.done{background:var(--acc2);color:var(--acc)}
+.wk .ds button.today{font-weight:700}
+h2{margin:0 0 4px;font-size:21px}
+.sub{color:var(--mut);margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#chart{width:100%;height:140px;display:block;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 6px;border-top:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.cur td{background:var(--acc2);font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
+#ride{display:none}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
+@media (max-width:700px){.big{grid-template-columns:repeat(2,1fr)}}
+.m{background:var(--bg);border-radius:10px;padding:6px 10px;transition:background .3s}
+.m .l{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.m .v{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.cw{color:var(--z5)}.cb{color:var(--z6)}
+.m.hz-ok{background:color-mix(in srgb,var(--z3) 24%,var(--bg))}
+.m.hz-hi{background:color-mix(in srgb,var(--z6) 24%,var(--bg))}
+.m.hz-lo{background:color-mix(in srgb,var(--z2) 20%,var(--bg))}
+.m .hs{font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0}
+.m.pw-off .v{color:var(--z5)}
+.m .v small{font-size:16px;font-weight:500;color:var(--mut)}
+.m.tgt .v{color:var(--acc)}
+#seglabel{font-size:20px;font-weight:650}
+#cue{color:var(--warn);font-weight:600}
+.info{font-size:14px;color:var(--mut);background:var(--bg);border-radius:9px;padding:10px 12px;margin-top:12px}
+#msg{font-size:13px;color:var(--warn)}
+.side{display:flex;flex-direction:column;gap:12px}
+body.riding main{grid-template-columns:1fr;max-width:1100px}
+body.riding #weeks,body.riding #segsCard,body.riding #desc{display:none}
+.wk .lbl{font-size:11px;color:var(--mut);margin-top:6px;text-transform:uppercase;letter-spacing:.04em}
+.kphase{font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-top:6px}
+.kphase.rest{color:var(--mut)}
+.kname{font-size:38px;font-weight:750;line-height:1.15;margin-top:4px}
+.kside{font-size:22px;font-weight:600;color:var(--warn);min-height:28px}
+.kclock{font-size:110px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:8px 0}
+.kbar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.kbar div{height:100%;background:var(--acc);width:0}
+.khow{font-size:18px;margin:14px 0 4px;max-width:760px}
+body.riding #kList,body.riding #kDesc{display:none}
+.fig{width:130px;height:64px;display:block}
+.figbig{width:min(100%,520px);height:auto;display:block;margin:6px 0}
+#kList td{vertical-align:top}
+#kVid,#kList a{color:var(--acc);font-weight:600;text-decoration:none}
+#hrchart{width:100%;height:190px;display:block;margin:6px 0 2px}
+body.riding header{padding:8px 16px}
+body.riding main{padding:8px 12px}
+body.riding #bikeCard{padding:10px 14px}
+body.riding #title{font-size:15px;color:var(--mut);font-weight:600}
+body.riding #hrchart{height:max(80px,calc((100vh - 400px)*.55));margin:2px 0}
+body.riding #chart{height:max(70px,calc((100vh - 400px)*.45));margin:2px 0 6px}
+body.riding .ct{margin-top:2px}
+.ct{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
+#btnDash{font-weight:600}
+body.dash main{grid-template-columns:1fr;max-width:1200px}
+body.dash #weeks{display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 18px}
+@media (max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg);border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .s{font-size:13px;color:var(--mut)}
+h3{font-size:16px;margin:20px 0 6px}
+.mx td{padding:5px 6px;vertical-align:middle}
+.dcs{display:flex;gap:4px;flex-wrap:wrap}
+.dc{min-width:48px;padding:4px 6px;font-size:12px;border-radius:6px;font-variant-numeric:tabular-nums}
+.dc.ok{background:color-mix(in srgb,var(--z3) 35%,var(--card));border-color:transparent}
+.dc.low{background:color-mix(in srgb,var(--z5) 35%,var(--card));border-color:transparent}
+.dc.miss{background:color-mix(in srgb,var(--z6) 25%,var(--card));border-color:transparent}
+.dc.open{border:2px solid var(--acc)}
+.dc.plan{color:var(--mut)}
+button.dc:disabled{opacity:.7}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:4px 0 6px}
+.sf{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.sf label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+.sf input,.sf select{font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
+#sleepSvg{width:100%;height:auto;display:block;margin-top:10px}
+tr.nowwk td{background:var(--acc2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>TacxTrainer</h1>
+  <button id="btnDash">📊 Dashboard</button>
+  <label class="ftp">FTP <input id="ftp" type="number" min="100" max="500"> W</label>
+  <span class="grow"></span>
+  <button id="btnInstall" style="display:none">Installeer als desktop-app</button>
+  <span id="msg"></span>
+  <span class="pill" id="wlStat">Scherm: –</span>
+  <span class="pill" id="trStat">Trainer: niet verbonden</span>
+  <button id="btnTr" class="pri">Verbind Tacx</button>
+  <span class="pill" id="hrStat">HR: –</span>
+  <button id="btnHr">Verbind hartslag</button>
+</header>
+<main>
+  <div class="card" id="weeks"></div>
+  <div class="side">
+    <div class="card" id="bikeCard">
+      <h2 id="title"></h2>
+      <p class="sub" id="desc"></p>
+      <div id="ride">
+        <div class="row"><span id="seglabel"></span><span id="cue"></span><span class="grow"></span><span id="nextlbl" class="sub" style="margin:0"></span></div>
+        <div class="big">
+          <div class="m tgt"><div class="l">Doel</div><div class="v" id="vT">–<small> W</small></div></div>
+          <div class="m" id="mP"><div class="l">Vermogen (3s)</div><div class="v" id="vP">–<small> W</small></div></div>
+          <div class="m" id="mC"><div class="l">Cadans</div><div class="v" id="vC">–<small> rpm</small></div></div>
+          <div class="m" id="mH"><div class="l">Hartslag <span class="hs" id="hzL"></span></div><div class="v" id="vH">–<small> bpm</small></div></div>
+          <div class="m"><div class="l">Blok resterend</div><div class="v" id="vS">–</div></div>
+          <div class="m"><div class="l">Totaal</div><div class="v" id="vE">–</div></div>
+          <div class="m"><div class="l">Intensiteit</div><div class="v" id="vI">100<small>%</small></div></div>
+          <div class="m"><div class="l">Gem. vermogen</div><div class="v" id="vA">–<small> W</small></div></div>
+        </div>
+        <div class="ct">Hartslag</div>
+        <svg id="hrchart" preserveAspectRatio="none"></svg>
+        <div class="ct">Training</div>
+      </div>
+      <svg id="chart" preserveAspectRatio="none"></svg>
+      <div class="row">
+        <button class="pri" id="btnStart">Start training</button>
+        <button id="btnPause" disabled>Pauze</button>
+        <button id="btnSkip" disabled>Volgend blok ›</button>
+        <button id="btnMinus" disabled>−5%</button>
+        <button id="btnPlus" disabled>+5%</button>
+        <button id="btnStop" disabled>Stop</button>
+        <span class="grow"></span>
+        <button id="btnTcx" style="display:none">Download .tcx</button>
+      </div>
+      <div id="summary" class="info" style="display:none"></div>
+    </div>
+    <div class="card" id="segsCard"><table id="segs"></table></div>
+    <div class="card" id="krCard" style="display:none">
+      <h2 id="kTitle"></h2>
+      <p class="sub" id="kDesc"></p>
+      <div id="kRun" style="display:none">
+        <div class="kphase" id="kPhase"></div>
+        <div class="kname" id="kName"></div>
+        <div class="kside" id="kSide"></div>
+        <div id="kFig"></div>
+        <div class="kclock" id="kClock"></div>
+        <div class="kbar"><div id="kBar"></div></div>
+        <p class="khow" id="kHow"></p>
+        <a id="kVid" href="#" target="_blank" rel="noopener">▶ Video bekijken</a>
+        <p class="sub" id="kNext"></p>
+      </div>
+      <div class="row">
+        <button class="pri" id="kStart">Start krachttraining</button>
+        <button id="kPause" disabled>Pauze</button>
+        <button id="kSkip" disabled>Volgende ›</button>
+        <button id="kStop" disabled>Stop</button>
+      </div>
+      <div id="kDone" class="info" style="display:none"></div>
+      <table id="kList" style="margin-top:12px"></table>
+    </div>
+    <div class="card" id="dashCard" style="display:none"></div>
+  </div>
+</main>
+<script>
+// ---------- Instellingen ----------
+const START = new Date(2026,10,30); // ma 30/11/2026 = week 1
+const RACE = new Date(2027,2,7);
+const store = {get(k,d){try{const v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+               set(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
+let FTP = store.get('ftp',254);if(FTP===274&&!store.get('ftp254',false)){FTP=254;store.set('ftp',254);store.set('ftp254',true)}
+let done = store.get('done',{});
+let log = store.get('log',{});
+let sleep = store.get('sleep',{});
+Object.keys(done).forEach(k=>{if(done[k]&&!log[k])log[k]={pct:1,legacy:true,at:'2026-01-01T00:00:00.000Z'}});store.set('log',log);
+const P = {rec:.55,z2:.70,tempo:.85,ss:.92,thr:1.0,vo2:1.15};
+
+// ---------- Bouwstenen ----------
+const seg=(min,p,t,c,p2)=>({s:Math.round(min*60),p,p2,t,c});
+const abs=(min,w,t,c)=>({s:Math.round(min*60),w,t,c});
+function reps(n,wMin,wp,rMin,t,c,rp=P.rec){const a=[];for(let i=0;i<n;i++){a.push(seg(wMin,wp,`${t} ${i+1}/${n}`,c));if(i<n-1)a.push(seg(rMin,rp,rp>=P.z2?'Z2':'Herstel'));}return a}
+function build(total,main=[],o={}){
+  let wu=10,cd=5;const m=main.reduce((x,s)=>x+s.s,0)/60;let fill=total-wu-cd-m;
+  while(fill<0&&wu>6){wu--;fill++}while(fill<0&&cd>3){cd--;fill++}
+  const fp=o.fillP||P.z2;
+  const out=[seg(wu,.50,'Opwarmen',90,Math.min(.68,fp))];
+  if(main.length&&fill>=1&&o.fillFirst){out.push(seg(fill,fp,fp<.65?'Z1 los':'Duur Z2',o.cad));fill=0}
+  out.push(...main);
+  if(fill>=0.5)out.push(seg(fill,fp,fp<.65?'Z1 los':'Duur Z2',o.cad));
+  out.push(seg(cd,.60,'Uitrijden',null,.45));
+  return out;
+}
+const S=(name,desc,segs)=>({name,desc,segs});
+const z2_45=(cad)=>S("45' duur Z2",cad?`Rustige duur in Z2, cadans ${cad}+.`:'Rustige duur in Z2. Ontspannen, neus-ademhaling.',build(45,[],{cad}));
+const hoog=()=>S("45' Z2 + hoge cadans","5×1' hoge cadans (110+) op Z2-vermogen.",build(45,[seg(5,P.z2,'Duur Z2'),...reps(5,1,P.z2,1,'Hoge cadans',110,P.z2)],{fillFirst:false}));
+const laag=(n=4,p=.80)=>S(`45' Z2 + ${n}×2' lage cadans`,`${n}×2' op ${Math.round(p*100)}% FTP aan 60 rpm. Zwaar verzet, zittend, romp stil.`,build(45,[seg(4,P.z2,'Duur Z2'),...reps(n,2,p,2,'Lage cadans',60,P.z2)]));
+const los=(min,p=.55)=>S(`${min}' los`,p<.58?'Herstelrit, heel licht.':'Licht, Z1–Z2.',build(min,[],{fillP:p}));
+function ramp(){const s=[seg(8,.50,'Opwarmen',90,.65),seg(3,.50,'Klaarmaken')];for(let w=100;w<=460;w+=20)s.push(abs(1,w,`Rampentest ${w} W`,90));s.push(seg(8,.50,'Uitrijden',null,.40));return s}
+
+// ---------- Schema (zelfde als de Sheet) ----------
+const W=[
+ {ma:z2_45(90),di:S("Tempo 3×8'","3×8' tempo, 4' herstel.",build(60,reps(3,8,P.tempo,4,'Tempo'))),do:hoog(),za:"2u00 Z2, vlak tot licht glooiend",kr:"Core Training 1"},
+ {ma:z2_45(90),di:S("Sweetspot 3×10' + lage cadans","3×10' sweetspot, dan 3×2' lage cadans (60 rpm).",build(60,[...reps(3,10,P.ss,3,'Sweetspot'),seg(2,P.z2,'Z2'),...reps(3,2,P.tempo,1,'Lage cadans',60)])),do:hoog(),za:"2u15 Z2, 2–3 hellingen rustig op",kr:"Core Training 1"},
+ {ma:z2_45(),di:S("Sweetspot 2×15'","2×15' sweetspot, 5' herstel.",build(60,reps(2,15,P.ss,5,'Sweetspot'))),do:laag(4,.80),za:"2u30 Z2 + heuvels",kr:"Core Training 1"},
+ {ma:los(30,.60),di:S("45' met 3×5' tempo","Herstelweek: kort tempo, geen zwaar werk.",build(45,reps(3,5,P.tempo,3,'Tempo'))),do:S("Rust of 30' Z1","Herstelweek. Rust is ook goed.",build(30,[],{fillP:.55})),za:"1u45 Z2, los",kr:"3× i.p.v. 5×"},
+ {ma:z2_45(),di:S("Sweetspot 3×12'","3×12' sweetspot, 5' herstel.",build(60,reps(3,12,P.ss,5,'Sweetspot'))),do:z2_45(),za:"2u45 Z2, stuk onverhard",kr:"Core Training 2"},
+ {ma:z2_45(),di:S("Sweetspot 2×20'","2×20' sweetspot, 5' herstel.",build(60,reps(2,20,P.ss,5,'Sweetspot'))),do:laag(4,.80),za:"3u00 heuvels (bv. Vlaamse Ardennen)",kr:"Core Training 2"},
+ {ma:z2_45(),di:S("Drempel 4×8'","4×8' op drempel, 4' herstel.",build(60,reps(4,8,P.thr,4,'Drempel'))),do:hoog(),za:"3u15, 4–6 hellingen tempo op",kr:"Core Training 2"},
+ {ma:los(30),di:S("Rampentest","Elke minuut +20 W tot je de cadans niet meer houdt. Daarna Stop. Geschatte FTP = 75% van je beste minuut.",ramp()),do:z2_45(),za:"2u15 Z2",kr:"3×"},
+ {ma:z2_45(),di:S("Drempel 4×10'","4×10' op drempel, 3' herstel.",build(60,reps(4,10,P.thr,3,'Drempel'))),do:S("45' Z2 + zeer lage cadans","6×1' op 85% FTP aan 55 rpm: steile gravelstroken.",build(45,[seg(3,P.z2,'Duur Z2'),...reps(6,1,.85,2,'Zeer lage cadans',55,P.z2)])),za:"3u30 gravel + korte steile hellingen",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("VO2max 5×3' + sweetspot","5×3' VO2max, 3' herstel, daarna 10' sweetspot.",build(60,[...reps(5,3,P.vo2,3,'VO2max'),seg(4,P.z2,'Z2'),seg(10,P.ss,'Sweetspot')])),do:laag(4,.82),za:"3u45 gravel/heuvels, racevoeding testen",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("Drempel 3×12'","3×12' op drempel, 5' herstel.",build(60,reps(3,12,P.thr,5,'Drempel'))),do:hoog(),za:"4u00, laatste uur tempo",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("VO2max 6×3' + sweetspot","6×3' VO2max, 3' herstel, daarna 15' sweetspot.",build(60,[...reps(6,3,P.vo2,3,'VO2max'),seg(3,P.z2,'Z2'),seg(15,P.ss,'Sweetspot')])),do:z2_45(),za:"4u00–4u30 generale repetitie",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("Sweetspot 3×8'","Taper: intensiteit houden, volume omlaag.",build(60,reps(3,8,P.ss,4,'Sweetspot'))),do:S("45' Z2 + 4×30\" vlot","4×30\" op 105% FTP.",build(45,[seg(5,P.z2,'Duur Z2'),...reps(4,.5,1.05,2,'Vlot',100,P.z2)])),za:"2u30 Z2 + 3×5' tempo",kr:"3×, licht"},
+ {ma:los(30),di:S("45' met 3×3' racetempo","Raceweek: benen wakker houden.",build(45,reps(3,3,.85,3,'Racetempo'))),do:S("30' + 3 openers","3×1' op 110% FTP. Daarna niets zwaars meer.",build(30,[seg(3,P.z2,'Duur Z2'),...reps(3,1,1.10,2,'Opener',100,P.z2)])),za:"30–45' losrijden in Siena · zondag 7/3: Gran Fondo",kr:"1–2× licht, niets vanaf woensdag"}
+];
+const DAYS=[['ma','Ma',0],['di','Di',1],['do','Do',3],['za','Za',5],['zo','Zo',6]];
+// Zaterdag: indoor-alternatief (90') voor de lange buitenrit. Geen VO2max/sprints zolang de huisarts geen akkoord gaf.
+const ZA=[
+ S("Za 90' Z2 + 2×10' tempo","Alternatief voor de buitenrit. Rustige duur met 2×10' tempo (85% FTP) aan 85–90 rpm. Eet en drink zoals buiten: 1 bidon en 30–40 g koolhydraten per uur.",build(90,reps(2,10,P.tempo,5,'Tempo'))),
+ S("Za 90' Z2 + 3×10' tempo","Meer tijd op tempo: het ritme waarmee je straks heuvels en gravel oprijdt. 5' Z2 tussen de blokken.",build(90,reps(3,10,P.tempo,5,'Tempo'))),
+ S("Za 90' Z2 + 2×15' tempo + lage cadans","2×15' tempo, daarna 4×2' aan 60 rpm op 80% FTP: kracht voor de steile stroken. Zittend, romp stil.",build(90,[...reps(2,15,P.tempo,5,'Tempo'),seg(3,P.z2,'Z2'),...reps(4,2,.80,2,'Lage cadans',60,P.z2)])),
+ S("Za 90' Z2 los","Herstelweek: enkel duur op 65% FTP. Niet harder rijden dan gepland.",build(90,[],{fillP:.65})),
+ S("Za 90' Z2 + 3×12' sweetspot","3×12' op 90% FTP, 5' herstel. Kernsessie voor je duurvermogen.",build(90,reps(3,12,P.ss,5,'Sweetspot'))),
+ S("Za 90' Z2 + 2×20' sweetspot","2×20' op 90% FTP. Oefen je racevoeding: elk halfuur een gel of reep.",build(90,reps(2,20,P.ss,5,'Sweetspot'))),
+ S("Za 90' Z2 + 3×15' sweetspot","3×15' op 90% FTP, 5' herstel. Hou de cadans rond 80 rpm, zoals op gravel.",build(90,reps(3,15,P.ss,5,'Sweetspot',80))),
+ S("Za 90' Z2 + 3×5' tempo","Testweek: licht houden zodat je fris bent voor de rampentest.",build(90,reps(3,5,P.tempo,3,'Tempo'))),
+ S("Za gravelsimulatie 6×5' met aanzet","Eerst Z2, dan 6×5': 15\" stevig aanzetten (130% FTP), daarna 4'45\" op 92% aan 65 rpm, zoals een steile gravelstrook. 3' herstel. Zittend, romp stil.",build(90,(()=>{const a=[];for(let i=0;i<6;i++){a.push(seg(.25,1.3,`Aanzet ${i+1}/6`,90),seg(4.75,.92,`Gravelstrook ${i+1}/6`,65));if(i<5)a.push(seg(3,P.rec,'Herstel'))}return a})(),{fillFirst:true})),
+ S("Za 2×25' sweetspot op vermoeide benen","Eerst 30' Z2, dan 2×25' op 90% FTP. Zo train je de tweede helft van de koers.",build(90,reps(2,25,P.ss,5,'Sweetspot'),{fillFirst:true})),
+ S("Za 3×20' op 88%","Bijna racebelasting: 3×20' op 88% FTP, 5' herstel. Test je volledige racevoeding.",build(90,reps(3,20,.88,5,'Racetempo'))),
+ S("Za 90' Z2 + 2×20' op 88%","Laatste zware week. 2×20' op 88% FTP, 5' herstel.",build(90,reps(2,20,.88,5,'Racetempo'))),
+ S("Za taper: 90' Z2 + 3×5' tempo","Volume omlaag, benen scherp houden.",build(90,reps(3,5,P.tempo,3,'Tempo'))),
+ S("Za 30' los + 3×30\" vlot","Dag voor de koers: enkel losdraaien en 3×30\" op 100% FTP.",build(30,[seg(5,P.z2,'Duur Z2'),...reps(3,.5,1.0,2,'Vlot',95,P.z2)]))
+];
+W.forEach((wk,i)=>{wk.buiten=wk.za;wk.za=ZA[i]});
+W[0].zo=S("Rampentest","FTP-test. Elke minuut +20 W tot je de cadans niet meer houdt. Daarna Stop. Geschatte FTP = 75% van je beste minuut.",ramp());
+
+// ---------- Hulpfuncties ----------
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const dstr=d=>d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'});
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+function pctAt(sg,t){if(sg.w)return null;const f=sg.s?t/sg.s:0;return sg.p2==null?sg.p:sg.p+(sg.p2-sg.p)*f}
+function wattAt(sg,t,inten=1){if(sg.w)return sg.w;return Math.round(FTP*pctAt(sg,t)*inten)}
+function zoneCol(p){return p<.6?'var(--z1)':p<.76?'var(--z2)':p<.88?'var(--z3)':p<.96?'var(--z4)':p<1.06?'var(--z5)':'var(--z6)'}
+function segPct(sg){return sg.w?sg.w/FTP:(sg.p2==null?sg.p:(sg.p+sg.p2)/2)}
+const dur=segs=>segs.reduce((a,s)=>a+s.s,0);
+
+// ---------- Selectie ----------
+let sel={w:0,d:'ma'};
+// ---------- Kracht ----------
+const EX={
+ plank:['Pomphouding (plank op handen)','Handen onder de schouders, voeten tegen elkaar. Rug niet laten doorzakken, blijf ademen.','plank on hands'],
+ sideK:['Side bridge met kniesteun','Zijlig, elleboog onder de schouder, steun op je onderste knie. Bekken omhoog tot romp en bovenbeen één lijn vormen.','side plank from knees'],
+ bridge:['Grote brug','Ruglig, knieën 90°, voeten plat. Bekken omhoog tot één rechte lijn. Niet overstrekken.','glute bridge hold'],
+ bird:['Bird dog','Op handen en knieën, rug neutraal, schuin naar beneden kijken. Strek één arm of één been en hou vast.','bird dog exercise'],
+ curl:['Curl-up','Ruglig, vingers onder de lage rug, één been gebogen. Schouders en hoofd rustig omhoog en terug. Lage rug blijft liggen.','McGill curl up'],
+ legs:['Benen heffen','Ruglig, handen onder de lage rug. Gestrekte benen tot 45° en vasthouden. Te zwaar? Buig de knieën.','lying leg raise hold'],
+ heel:['Hielen tikken','Ruglig, knieën gebogen. Afwisselend linkerhand naar linkerhiel en rechterhand naar rechterhiel. Lage rug blijft op de grond.','heel taps exercise'],
+ cat:['Kat-kameel','Op handen en knieën. Traag van holle naar bolle rug, telkens 2 seconden vasthouden.','cat camel exercise'],
+ fbPlank:['Plank op fitbal','Knieën op de grond, ellebogen op de bal. Rol de bal van je weg tot je spanning in je buik voelt.','stability ball plank from knees'],
+ fbSide:['Side bridge op fitbal','Elleboog op de bal, schouder boven de elleboog, andere hand op je schouder. Lichaam in één gestrekte lijn.','side plank on stability ball'],
+ fbBridge:['Grote brug op fitbal','Ruglig, voeten op de bal, knieën 90°, armen naast je. Bekken omhoog en vasthouden.','stability ball bridge hold'],
+ fbBird:['Bird dog op fitbal','Buik op de bal, handen en voeten op de grond. Strek één arm of één been en hou vast.','bird dog on stability ball'],
+ fbRev:['Reverse crunch met fitbal','Bal geklemd tussen je onderbenen. Knieën naar de borst, gecontroleerd terug zonder de grond te raken.','stability ball reverse crunch'],
+ fbTwist:['Twist in schoudersteun','Schouders op de bal, knieën 90°. Gestrekte armen rustig naar links en rechts draaien. Niet doorrollen.','stability ball russian twist'],
+ squat:['Squat','Voeten heupbreed. 3 seconden zakken tot je dijen horizontaal zijn, vlot omhoog. Knieën in lijn met je tenen.','bodyweight squat technique'],
+ split:['Split squat','Grote stap. Achterste knie zakt recht naar de grond, romp rechtop, gewicht op het voorste been.','split squat technique'],
+ bulg:['Bulgaarse split squat','Achterste voet op een stoel. Rustig zakken op het voorste been, vlot omhoog. Knie boven de voet.','bulgarian split squat technique'],
+ slBridge:['Eenbenige brug','Ruglig, één voet op de grond, ander been gestrekt. Bekken omhoog vanuit je bil, 1 seconde boven vasthouden.','single leg glute bridge'],
+ calf:['Kuitheffen','Op een trede: hielen zakken onder de trede, dan hoog op je tenen. Traag.','calf raise on step'],
+ wall:['Muurzit','Rug tegen de muur, knieën 90°. Vasthouden en blijven ademen.','wall sit exercise'],
+ slRdl:['Eenbenige deadlift','Op één been, heup naar achter, romp en vrij been in één lijn naar voren. Rug recht, licht gebogen knie.','single leg romanian deadlift bodyweight'],
+ step:['Step-up','Stap met één been op een stevige stoel of trede, volledig strekken, gecontroleerd terug.','step up exercise technique']
+};
+const KT={
+ coreA1:{n:'Core 1A',x:['plank','sideK*','bridge','bird*']},
+ coreA2:{n:'Core 1B',x:['curl','legs','heel','cat','bridge','plank']},
+ coreB1:{n:'Core 2A (fitbal)',x:['fbPlank','fbSide*','fbBridge','fbBird*']},
+ coreB2:{n:'Core 2B (fitbal)',x:['fbRev','fbTwist','fbPlank','fbBridge','cat','legs']},
+ legs1:{n:'Benen 1',x:['squat','split*','slBridge*','calf']},
+ legs2:{n:'Benen 2',x:['wall','split*','slBridge*','calf']},
+ legs3:{n:'Benen eenbenig',x:['bulg*','slRdl*','step*']}
+};
+const KDAYS=[['ma','Ma',0],['di','Di',1],['wo','Wo',2],['do','Do',3],['vr','Vr',4]];
+function kweek(i){
+  if(i<=2)return {w:30,r:2,d:{ma:'coreA1',di:'coreA2',wo:'legs1',do:'coreA1',vr:'legs1'}};
+  if(i===3)return {w:30,r:2,d:{ma:'coreA1',wo:'legs1',do:'coreA2'}};
+  if(i<=6)return {w:40,r:2,rs:10,d:{ma:'coreB1',di:'coreB2',wo:'legs1',do:'coreB1',vr:'legs2'}};
+  if(i===7)return {w:30,r:2,d:{ma:'coreB1',wo:'legs1',do:'coreB2'}};
+  if(i<=11)return {w:45,r:2,rs:10,d:{ma:'coreB1',di:'coreB2',wo:'legs3',do:'coreB1',vr:'legs3'}};
+  if(i===12)return {w:30,r:2,d:{ma:'coreB1',wo:'legs1',do:'coreB2'}};
+  return {w:30,r:1,d:{ma:'coreA1',di:'coreA2'}};
+}
+function kExpand(key){const a=[];KT[key].x.forEach(k=>{const side=k.endsWith('*');const e=EX[k.replace('*','')];
+  const kk=k.replace('*','');const o={n:e[0],h:e[1],q:e[2],k:kk};
+  if(side){a.push({...o,side:'Links'});a.push({...o,side:'Rechts'})}else a.push({...o,side:''})});return a}
+const POSE={
+ plank:{l:[[22,98,60,84,95,76,150,64],[150,64,150,82,150,100]],hd:[163,57]},
+ sideK:{l:[[30,88,60,98,100,82,150,70],[150,70,150,98,178,98]],hd:[162,62]},
+ bridge:{l:[[45,95,110,72,150,60,165,99],[45,95,72,98,98,99]],hd:[30,92]},
+ bird:{l:[[55,100,90,100,90,66,150,66],[150,66,150,83,150,100],[150,66,178,64,205,64]],hd:[160,52]},
+ curl:{l:[[60,86,110,98,140,78,165,99],[110,98,150,98,190,99],[60,86,85,98,105,99]],hd:[52,77]},
+ legs:{l:[[45,95,110,97,140,72,165,47],[45,95,80,98,105,99]],hd:[30,92]},
+ heel:{l:[[52,90,110,98,145,72,165,99],[52,90,100,92,150,96]],hd:[40,83]},
+ cat:{l:[[55,100,90,100,90,68,120,52,150,68],[150,68,150,84,150,100]],hd:[162,74]},
+ fbPlank:{l:[[30,98,60,99,85,72,140,56],[140,56,148,66,166,64]],hd:[152,48],b:[152,82,18]},
+ fbSide:{l:[[205,99,130,74,60,46],[60,46,60,64],[60,46,72,52,64,44]],hd:[50,38],b:[60,82,18]},
+ fbBridge:{l:[[45,95,110,78,140,60,160,64],[45,95,72,98,98,99]],hd:[30,92],b:[170,82,18]},
+ fbBird:{l:[[40,100,55,80,80,60,140,60],[140,60,145,80,148,100],[140,60,170,56,200,54]],hd:[152,52],b:[105,78,22]},
+ fbRev:{l:[[45,95,100,96,110,60,142,62],[45,95,72,98,98,99]],hd:[30,92],b:[128,74,12]},
+ fbTwist:{l:[[62,58,120,62,160,62,160,100],[62,58,70,35,78,12]],hd:[48,54],b:[58,80,20]},
+ squat:{l:[[88,100,104,100,120,74,82,72,100,36],[100,36,126,46,150,48]],hd:[106,27]},
+ split:{l:[[148,100,135,100,135,66,100,62,80,96,55,98],[100,62,100,28],[100,28,94,45,100,60]],hd:[100,18]},
+ bulg:{l:[[150,100,137,100,137,66,104,62,78,92,48,72],[104,62,104,28],[104,28,98,45,104,60]],hd:[104,18],r:[[25,72,40,8],[30,80,4,20],[58,80,4,20]]},
+ slBridge:{l:[[45,95,110,72,150,60,165,99],[110,72,150,62,190,52],[45,95,72,98,98,99]],hd:[30,92]},
+ calf:{l:[[128,85,115,85,115,72,115,55,115,20],[115,20,112,40,112,56]],hd:[115,10],r:[[95,85,50,15]]},
+ wall:{l:[[110,100,110,70,70,70,70,40],[70,40,86,56,100,68]],hd:[71,30],w:60},
+ slRdl:{l:[[96,100,102,78,100,55,145,52],[100,55,55,52,28,50],[145,52,146,70,146,86]],hd:[158,47]},
+ step:{l:[[100,100,105,78,115,52,135,55,135,70],[115,52,118,20],[118,20,130,36,138,48]],hd:[118,10],r:[[125,70,55,30]]}
+};
+function figSvg(k,big){const p=POSE[k];if(!p)return '';const sw=big?4:5;
+  let g=`<line x1="0" x2="220" y1="100" y2="100" stroke="var(--line)" stroke-width="2"/>`;
+  if(p.w)g+=`<line x1="${p.w}" x2="${p.w}" y1="0" y2="100" stroke="var(--line)" stroke-width="4"/>`;
+  (p.r||[]).forEach(r=>g+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="2" fill="var(--line)"/>`);
+  if(p.b)g+=`<circle cx="${p.b[0]}" cy="${p.b[1]}" r="${p.b[2]}" fill="var(--acc2)" stroke="var(--acc)" stroke-width="2"/>`;
+  p.l.forEach(a=>{let d='';for(let i=0;i<a.length;i+=2)d+=(i?'L':'M')+a[i]+','+a[i+1];g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`});
+  g+=`<circle cx="${p.hd[0]}" cy="${p.hd[1]}" r="8" fill="var(--ink)"/>`;
+  return `<svg viewBox="0 0 220 108" class="${big?'figbig':'fig'}" role="img" aria-label="Houding">${g}</svg>`}
+const vidUrl=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+function kSteps(w,dk){const kw=kweek(w),key=kw.d[dk],ex=kExpand(key),st=[{ph:'Klaarmaken',s:10,e:ex[0],rest:true}];
+  for(let r=0;r<kw.r;r++){ex.forEach((e,i)=>{st.push({ph:`Werk · ronde ${r+1}/${kw.r}`,s:kw.w,e});
+    const last=i===ex.length-1;if(!(last&&r===kw.r-1))st.push({ph:last?'Rust tussen rondes':'Rust',s:last?30:(kw.rs||15),e:last?ex[0]:ex[i+1],rest:true})})}
+  return {key,kw,ex,st}}
+let mode='bike',ksel={w:0,d:'ma'};
+const krun={on:false,paused:false,i:0,t:0,timer:null,st:null};
+function renderKr(){
+  const {key,kw,ex,st}=kSteps(ksel.w,ksel.d),dd=KDAYS.find(x=>x[0]===ksel.d);
+  const tot=st.reduce((a,s)=>a+s.s,0);
+  $('kTitle').textContent=`Week ${ksel.w+1} · ${dd[1]} ${dstr(addDays(START,ksel.w*7+dd[2]))} — ${KT[key].n}`;
+  $('kDesc').textContent=`${kw.r} ronde${kw.r>1?'s':''}, ${kw.w} sec per oefening, ${kw.rs||15} sec rust. Duur ${fmt(tot)}.${key.startsWith('coreB')?' Je hebt een fitbal van 75 cm nodig.':''} Rugpijn = stoppen.`;
+  const seen={};$('kList').innerHTML='<tr><td></td><td><b>Oefening</b></td><td class="n"><b>Tijd</b></td></tr>'+ex.filter(e=>{if(seen[e.n])return false;return seen[e.n]=1}).map(e=>`<tr><td>${figSvg(e.k)}</td><td><b>${e.n}</b>${e.side?' (L &amp; R)':''}<br>${e.h}<br><a href="${vidUrl(e.q)}" target="_blank" rel="noopener">▶ Video bekijken</a></td><td class="n">${kw.w}s</td></tr>`).join('');
+}
+function kTick(first){
+  const st=krun.st;
+  if(!first&&!krun.paused){krun.t++;if(!st[krun.i].rest)krun.work++;const left=st[krun.i].s-krun.t;if(left>0&&left<=3)beep(left===1?1200:880);
+    if(krun.t>=st[krun.i].s){krun.i++;krun.t=0;if(krun.i>=st.length){kFinish(true);return}beep(st[krun.i].rest?600:1000,250)}}
+  const s=st[krun.i];
+  $('kPhase').textContent=(krun.paused?'Pauze · ':'')+(s.rest?(s.ph+' — volgende:'):s.ph);$('kPhase').classList.toggle('rest',!!s.rest);
+  $('kName').textContent=s.e.n;if($('kFig').dataset.k!==s.e.k){$('kFig').innerHTML=figSvg(s.e.k,true);$('kFig').dataset.k=s.e.k}$('kVid').href=vidUrl(s.e.q);$('kSide').textContent=s.e.side;$('kHow').textContent=s.e.h;
+  $('kClock').textContent=s.s-krun.t;$('kBar').style.width=(krun.t/s.s*100)+'%';
+  const nx=st.slice(krun.i+1).find(x=>!x.rest);$('kNext').textContent=s.rest?'':nx?`Daarna: ${nx.e.n}${nx.e.side?' ('+nx.e.side.toLowerCase()+')':''}`:'Laatste oefening';
+}
+function kStart(){try{actx=actx||new AudioContext()}catch(e){}
+  krun.st=kSteps(ksel.w,ksel.d).st;Object.assign(krun,{on:true,paused:false,i:0,t:0,work:0});
+  $('kRun').style.display='block';$('kDone').style.display='none';document.body.classList.add('riding');window.scrollTo(0,0);
+  ['kPause','kSkip','kStop'].forEach(b=>$(b).disabled=false);$('kStart').disabled=true;
+  krun.timer=setInterval(kTick,1000);kTick(true)}
+function kFinish(complete){clearInterval(krun.timer);krun.on=false;document.body.classList.remove('riding');
+  ['kPause','kSkip','kStop'].forEach(b=>$(b).disabled=true);$('kStart').disabled=false;$('kPause').textContent='Pauze';$('kRun').style.display='none';
+  const tw=krun.st.reduce((a,s)=>a+(s.rest?0:s.s),0),kp=tw?Math.min(1,krun.work/tw):0,kk=ksel.w+'k'+ksel.d;
+  if(krun.work>=20){const pv=log[kk];if(!pv||pv.cleared||kp>=Number(pv.pct||0)){log[kk]={pct:+kp.toFixed(3),min:Math.round(krun.work/60),at:new Date().toISOString()};store.set('log',log);syncDone();saveCloud()}}
+  if(complete)beep(1200,400);
+  $('kDone').textContent=(complete?'Krachttraining afgewerkt':'Krachttraining gestopt')+` · ${Math.round(kp*100)}% gedaan`+(kp>=.75?' · telt als goed ✓':' · onder 75%: telt niet als goed');$('kDone').style.display='block';renderAll()}
+function todayPick(){const t=new Date();t.setHours(0,0,0,0);const diff=Math.floor((t-START)/864e5);
+  if(diff<0)return {w:0,d:'ma'};const w=Math.min(13,Math.floor(diff/7));const dow=diff%7;
+  if(dow<=1)return {w,d:dow===0?'ma':'di'};if(dow<=3)return {w,d:'do'};if(dow<=5)return {w,d:'za'};if(dow===6&&W[w].zo)return {w,d:'zo'};return w<13?{w:w+1,d:'ma'}:{w,d:'do'};}
+const isToday=(w,dd)=>{const t=new Date();t.setHours(0,0,0,0);return +addDays(START,w*7+dd)===+t};
+
+function renderWeeks(){
+  const cur=todayPick().w;
+  $('weeks').innerHTML=W.map((wk,i)=>{const st=addDays(START,i*7);
+    return `<div class="wk ${i===cur?'now':''}"><div class="h"><b>Week ${i+1}</b><span>${dstr(st)} – ${dstr(addDays(st,6))}</span></div>
+    <div class="ds">${DAYS.filter(([k])=>wk[k]).map(([k,l,dd])=>`<button data-w="${i}" data-d="${k}" class="${mode==='bike'&&sel.w===i&&sel.d===k?'sel':''} ${done[i+k]?'done':''} ${isToday(i,dd)?'today':''}" title="${wk[k].name}">${done[i+k]?'✓ ':''}${l}</button>`).join('')}</div>
+    <div class="lbl">Kracht</div><div class="ds">${KDAYS.filter(([k])=>kweek(i).d[k]).map(([k,l,dd])=>`<button data-kw="${i}" data-kd="${k}" class="${mode==='kr'&&ksel.w===i&&ksel.d===k?'sel':''} ${done[i+'k'+k]?'done':''} ${isToday(i,dd)?'today':''}" title="${KT[kweek(i).d[k]].n}">${done[i+'k'+k]?'✓':l}</button>`).join('')}</div></div>`}).join('');
+  $('weeks').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(run.on||krun.on)return;
+    if(b.dataset.kd){mode='kr';ksel={w:+b.dataset.kw,d:b.dataset.kd}}else{mode='bike';sel={w:+b.dataset.w,d:b.dataset.d}}renderAll()});
+}
+function cur(){return W[sel.w][sel.d]}
+function renderSession(){
+  const s=cur(),wk=W[sel.w],dd=DAYS.find(x=>x[0]===sel.d)[2];
+  $('title').textContent=`Week ${sel.w+1} · ${DAYS.find(x=>x[0]===sel.d)[1]} ${dstr(addDays(START,sel.w*7+dd))} — ${s.name}`;
+  $('desc').textContent=`${s.desc} Duur ${fmt(dur(s.segs))}.`+(sel.d==='za'&&wk.buiten?` Of buiten: ${wk.buiten}.`:'');
+  renderChart();renderSegs();
+}
+function renderChart(prog){
+  const segs=cur().segs,T=dur(segs),svg=$('chart'),Wd=svg.clientWidth||1000,H=svg.clientHeight||140;
+  const L=run.logKey===sel.w+sel.d?run.log:[];
+  const pmax=L.length?Math.max(...L.map(r=>r.pw||0)):0;
+  const maxW=Math.max(pmax,...segs.map(s=>s.w?s.w:FTP*Math.max(s.p,s.p2||0)))*1.08;
+  let x=0,h='';
+  segs.forEach((s,i)=>{const w=s.s/T*Wd;const y0=H-(s.w?s.w:FTP*s.p)/maxW*H;const y1=H-(s.w?s.w:FTP*(s.p2??s.p))/maxW*H;
+    h+=`<polygon points="${x},${H} ${x},${y0} ${x+w},${y1} ${x+w},${H}" fill="${zoneCol(segPct(s))}" opacity="${run.on&&i<run.i?.45:.9}" stroke="var(--card)" stroke-width="1"/>`;x+=w});
+  const fy=H-FTP/maxW*H;h+=`<line x1="0" x2="${Wd}" y1="${fy}" y2="${fy}" stroke="var(--mut)" stroke-dasharray="4 4" stroke-width="1"/><text x="4" y="${fy-4}" font-size="12" fill="var(--mut)">FTP ${FTP} W</text>`;
+  if(L.length>1){const step=Math.max(1,Math.floor(L.length/800));let d='';
+    for(let i=0;i<L.length;i++){if(i%step&&i!==L.length-1)continue;const a=L.slice(Math.max(0,i-2),i+1);const v=a.reduce((s,r)=>s+(r.pw||0),0)/a.length;
+      d+=(d?'L':'M')+(L[i].pos/T*Wd).toFixed(1)+','+(H-v/maxW*H).toFixed(1)}
+    h+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" opacity=".85"/>`}
+  if(prog!=null){const px=prog/T*Wd;h+=`<line x1="${px}" x2="${px}" y1="0" y2="${H}" stroke="var(--ink)" stroke-width="2.5"/>`;
+    if(run.on&&tr.proto&&run.p3!=null){const py=H-run.p3/maxW*H;h+=`<circle cx="${px}" cy="${py}" r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/><text x="${Math.min(px+9,Wd-70)}" y="${Math.max(16,py-8)}" font-size="16" font-weight="700" fill="var(--ink)">${run.p3} W</text>`}}
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.innerHTML=h;
+}
+function renderSegs(){
+  const segs=cur().segs;
+  $('segs').innerHTML='<tr><td><b>Blok</b></td><td class="n"><b>Duur</b></td><td class="n"><b>Watt</b></td><td class="n"><b>% FTP</b></td><td class="n"><b>Cadans</b></td></tr>'+
+  segs.map((s,i)=>{const a=wattAt(s,0),b=wattAt(s,s.s);const pc=s.w?Math.round(s.w/FTP*100):Math.round(s.p*100)+(s.p2!=null?'→'+Math.round(s.p2*100):'');
+   return `<tr class="${run.on&&i===run.i?'cur':''}"><td><span class="sw" style="background:${zoneCol(segPct(s))}"></span>${s.t}</td><td class="n">${fmt(s.s)}</td><td class="n">${a===b?a:a+'→'+b}</td><td class="n">${pc}</td><td class="n">${s.c||''}</td></tr>`}).join('');
+}
+function renderAll(){renderWeeks();const kr=mode==='kr',ds=mode==='dash';document.body.classList.toggle('dash',ds);$('btnDash').textContent=ds?'‹ Terug naar training':'📊 Dashboard';
+  $('bikeCard').style.display=kr||ds?'none':'';$('segsCard').style.display=kr||ds?'none':'';$('krCard').style.display=kr?'':'none';$('dashCard').style.display=ds?'':'none';
+  if(ds)renderDash();else if(kr)renderKr();else renderSession()}
+
+// ---------- Bluetooth ----------
+const FEC_S='6e40fec1-b5a3-f393-e0a9-e50e24dcca9e',FEC_RX='6e40fec2-b5a3-f393-e0a9-e50e24dcca9e',FEC_TX='6e40fec3-b5a3-f393-e0a9-e50e24dcca9e';
+const FTMS=0x1826,FTMS_CP=0x2ad9,FTMS_BIKE=0x2ad2;
+const tr={proto:null,tx:null,cp:null,dev:null,power:0,cad:0,speed:0,last:0};
+let hr=0,hrDev=null;
+let wq=Promise.resolve();
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+function bleWrite(ch,bytes,resp){wq=wq.then(()=>{const v=new Uint8Array(bytes);
+  const p=(!resp&&ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse)?ch.writeValueWithoutResponse(v):(ch.writeValueWithResponse?ch.writeValueWithResponse(v):ch.writeValue(v));
+  return withTO(p,2500)}).then(()=>{tr.wOk=Date.now()},e=>console.warn('write',e));return wq}
+function fecMsg(d){const m=[0xA4,0x09,0x4E,0x05,...d];let c=0;for(const b of m)c^=b;m.push(c);return m}
+function setPower(w){w=Math.max(0,Math.min(1500,Math.round(w)));
+  if(tr.proto==='fec'){const v=w*4;return bleWrite(tr.tx,fecMsg([0x31,0xFF,0xFF,0xFF,0xFF,0xFF,v&0xFF,(v>>8)&0xFF]))}
+  if(tr.proto==='ftms')return bleWrite(tr.cp,[0x05,w&0xFF,(w>>8)&0xFF],true)}
+function onFec(e){const d=e.target.value;if(d.byteLength<12||d.getUint8(0)!==0xA4)return;const pg=d.getUint8(4);
+  if(pg===0x19){const c=d.getUint8(6);tr.cad=c===0xFF?0:c;tr.power=d.getUint8(9)|((d.getUint8(10)&0x0F)<<8);if(tr.power===0xFFF)tr.power=0;tr.last=Date.now()}
+  else if(pg===0x10){tr.speed=d.getUint16(8,true)/1000}}
+function onBike(e){const d=e.target.value;const f=d.getUint16(0,true);let o=2;
+  if(!(f&1)){tr.speed=d.getUint16(o,true)/100/3.6;o+=2}if(f&2)o+=2;if(f&4){tr.cad=Math.round(d.getUint16(o,true)/2);o+=2}if(f&8)o+=2;if(f&16)o+=3;if(f&32)o+=2;
+  if(f&64){tr.power=d.getInt16(o,true);o+=2}tr.last=Date.now()}
+async function setupTrainer(dev){
+  const srv=await dev.gatt.connect();
+  try{const s=await srv.getPrimaryService(FEC_S);tr.tx=await s.getCharacteristic(FEC_TX);const rx=await s.getCharacteristic(FEC_RX);
+    await rx.startNotifications();rx.addEventListener('characteristicvaluechanged',onFec);tr.proto='fec';}
+  catch(e){const s=await srv.getPrimaryService(FTMS);tr.cp=await s.getCharacteristic(FTMS_CP);await tr.cp.startNotifications();
+    const bd=await s.getCharacteristic(FTMS_BIKE);await bd.startNotifications();bd.addEventListener('characteristicvaluechanged',onBike);
+    await bleWrite(tr.cp,[0x00],true);await bleWrite(tr.cp,[0x07],true);tr.proto='ftms';}
+  tr.wOk=Date.now();if(run.on){run.lastSentAt=0;run.lastSent=-1}
+  stat('trStat',`Trainer: ${dev.name||'Tacx'} (${tr.proto==='fec'?'FE-C':'FTMS'})`,true);
+}
+let reconn=0;
+async function reconnectTrainer(){if(!tr.dev||tr.proto)return;reconn++;stat('trStat',`Trainer: herverbinden (${reconn})…`,false);
+  try{await setupTrainer(tr.dev);reconn=0;msg('Tacx opnieuw verbonden.')}
+  catch(e){if(reconn<20)setTimeout(reconnectTrainer,3000);else{reconn=0;msg('Trainer losgekoppeld. Klik opnieuw op Verbind Tacx.')}}}
+async function connectTrainer(){
+  if(!navigator.bluetooth){msg('Bluetooth werkt hier niet: open dit bestand in Chrome of Edge op je laptop.');return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[FEC_S]},{services:[FTMS]},{namePrefix:'Tacx'}],optionalServices:[FEC_S,FTMS]});
+    tr.dev=dev;dev.addEventListener('gattserverdisconnected',()=>{tr.proto=null;stat('trStat','Trainer: verbinding verbroken',false);msg('Trainer losgekoppeld, opnieuw verbinden…');setTimeout(reconnectTrainer,1500)});
+    stat('trStat','Trainer: verbinden…',false);
+    await setupTrainer(dev);msg('');
+  }catch(e){if(e.name!=='NotFoundError')msg('Verbinden mislukt: '+e.message+'. Staat de Tacx aan en is hij niet verbonden met je Garmin of gsm?');stat('trStat','Trainer: niet verbonden',false)}
+}
+async function connectHr(){
+  if(!navigator.bluetooth){msg('Bluetooth werkt hier niet: open dit bestand in Chrome of Edge.');return}
+  try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});hrDev=dev;
+    const ch=await (await (await dev.gatt.connect()).getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+    await ch.startNotifications();ch.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value;hr=(d.getUint8(0)&1)?d.getUint16(1,true):d.getUint8(1)});
+    dev.addEventListener('gattserverdisconnected',()=>{hr=0;stat('hrStat','HR: verbroken',false)});
+    stat('hrStat','HR: '+(dev.name||'verbonden'),true);
+  }catch(e){if(e.name!=='NotFoundError')msg('Hartslag verbinden mislukt: '+e.message)}
+}
+const stat=(id,t,ok)=>{$(id).textContent=t;$(id).classList.toggle('ok',!!ok)};
+const msg=t=>$('msg').textContent=t;
+
+// ---------- Training uitvoeren ----------
+const run={on:false,paused:false,i:0,t:0,el:0,inten:1,log:[],timer:null,lastSent:-1,lastSentAt:0,startAt:0,buf:[],idle:0,segPw:[],dist:0};
+let actx=null;
+function beep(f=880,ms=120){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.value=.15;o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}}
+function startRun(){
+  try{actx=actx||new AudioContext()}catch(e){}
+  if(!tr.proto&&!confirmNoTrainer())return;
+  Object.assign(run,{on:true,paused:false,i:0,t:0,el:0,inten:1,log:[],lastSent:-1,lastSentAt:0,startAt:Date.now(),buf:[],idle:0,segPw:[],dist:0,logKey:sel.w+sel.d,miss:0,p3:null});keepAwake();
+  $('ride').style.display='block';$('summary').style.display='none';$('btnTcx').style.display='none';
+  ['btnPause','btnSkip','btnMinus','btnPlus','btnStop'].forEach(b=>$(b).disabled=false);$('btnStart').disabled=true;
+  document.body.classList.add('riding');window.scrollTo(0,0);
+  run.timer=setInterval(tick,1000);tick(true);renderWeeks();
+}
+let warned=false;
+function confirmNoTrainer(){if(warned)return true;warned=true;msg('Geen trainer verbonden: de training loopt als timer. Klik nogmaals op Start om toch te beginnen.');return false}
+function tick(first){
+  const segs=cur().segs;
+  const pedaling=!tr.proto||tr.cad>0||tr.power>0;
+  run.idle=pedaling?0:run.idle+1;
+  const autoP=tr.proto&&run.idle>=3;
+  if(!first&&!run.paused&&!autoP){
+    run.t++;run.el++;
+    run.log.push({t:Math.round((Date.now()-run.startAt)/1000),pw:tr.power,cad:tr.cad,hr,tg:wattAt(segs[run.i],run.t,segs[run.i].w?1:run.inten),sp:tr.speed,pos:segs.slice(0,run.i).reduce((a,s)=>a+s.s,0)+run.t});
+    run.dist+=tr.speed||0;
+    (run.segPw[run.i]=run.segPw[run.i]||[]).push(tr.power);
+    const left=segs[run.i].s-run.t;if(left>0&&left<=3)beep(left===1?1200:880);
+    if(run.t>=segs[run.i].s){run.i++;run.t=0;if(run.i>=segs.length){finish(true);return}renderSegs()}
+  }
+  const sg=segs[run.i];const tgt=wattAt(sg,run.t,sg.w?1:run.inten);
+  const tgtSend=run.paused?Math.min(100,tgt):tgt;
+  run.buf.push(tr.power);if(run.buf.length>3)run.buf.shift();
+  const p3=Math.round(run.buf.reduce((a,b)=>a+b,0)/run.buf.length);run.p3=p3;
+  const off=!!tr.proto&&!run.paused&&tr.cad>50&&tgtSend>0&&Math.abs(p3-tgtSend)/tgtSend>.2;
+  run.miss=off?(run.miss||0)+1:0;
+  if(run.miss>=12){run.miss=0;run.lastSentAt=0;if(tr.proto==='ftms')bleWrite(tr.cp,[0x00],true);msg(`Vermogen week af van doel: opnieuw naar Tacx gestuurd (${new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})}).`)}
+  if(tr.proto&&(tgtSend!==run.lastSent||Date.now()-run.lastSentAt>=2000)){setPower(tgtSend);run.lastSent=tgtSend;run.lastSentAt=Date.now()}
+  if(tr.proto&&tr.wOk&&Date.now()-tr.wOk>8000)msg('⚠ Tacx bevestigt het doelvermogen niet. Check de verbinding.');
+  else if($('msg').textContent.startsWith('⚠ Tacx'))msg('');
+  const live=!!tr.proto&&!run.paused&&tr.cad>0;
+  const band=(v,t)=>{if(!live||!t)return '';const d=(v-t)/t;return Math.abs(d)<=.05?'hz-ok':d>.10?'hz-hi':d<-.10?'hz-lo':''};
+  $('mP').className='m '+band(p3,tgtSend)+(off&&run.miss>=5?' pw-off':'');
+  const all=run.log.filter(r=>r.pw>0);const avg=all.length?Math.round(all.reduce((a,r)=>a+r.pw,0)/all.length):0;
+  $('seglabel').textContent=sg.t;$('cue').textContent=(run.paused?' · Pauze':autoP?' · Trap om verder te gaan':'')+(sg.c?` · cadans ${sg.c}`:'');
+  const nx=segs[run.i+1];$('nextlbl').textContent=nx?`Volgende: ${nx.t} · ${wattAt(nx,0,nx.w?1:run.inten)} W`:'Laatste blok';
+  $('vT').innerHTML=tgt+'<small> W</small>';$('vP').innerHTML=(tr.proto?p3:'–')+'<small> W</small>';
+  const tc=sg.c||90,dc=tr.cad?Math.abs(tr.cad-tc)/tc:0;$('mC').className='m '+band(tr.cad,tc);
+  $('vC').innerHTML=`<span class="${dc>.10?'cb':dc>.05?'cw':''}">${tr.proto?tr.cad:'–'}</span><small> / ${tc} rpm</small>`;
+  const hz=hrTarget(sg);run.hz=hz;let hst='',ic='';
+  if(hr){if(hr>hz[1]){hst='hz-hi';ic=' ↑ te hoog'}else if(hr<hz[0]){hst=run.t<120?'':'hz-lo';ic=' ↓'}else{hst='hz-ok';ic=' ✓'}}
+  $('mH').className='m '+hst;$('hzL').textContent='· doel '+hz[2]+' '+hzTxt(hz);
+  $('vH').innerHTML=(hr||'–')+'<small> bpm'+ic+'</small>';
+  $('vS').textContent=fmt(sg.s-run.t);$('vE').textContent=fmt(run.el)+' / '+fmt(dur(segs));
+  $('vI').innerHTML=Math.round(run.inten*100)+'<small>%</small>';$('vA').innerHTML=(avg||'–')+'<small> W</small>';
+  const pos=segs.slice(0,run.i).reduce((a,s)=>a+s.s,0)+run.t;renderChart(pos);renderHr();
+}
+const HRZ=[[0,115,'var(--z1)','Herstel'],[115,135,'var(--z2)','Z2'],[135,144,'var(--z3)','Tempo'],[144,152,'var(--z4)','Sweetspot'],[152,158,'var(--z5)','Drempel'],[158,250,'var(--z6)','VO2']];
+function hrTarget(sg){if(/Opwarm|Uitrij|Klaarmak/.test(sg.t))return [0,135,'≤ Z2'];const p=segPct(sg);const z=HRZ[p<.6?0:p<.76?1:p<.88?2:p<.96?3:p<1.06?4:5];return [z[0],z[1],z[3]]}
+const hzTxt=z=>z[0]===0?'< '+z[1]:z[1]>200?'> '+z[0]:z[0]+'–'+z[1];
+function renderHr(){
+  const svg=$('hrchart'),Wd=svg.clientWidth||1000,H=svg.clientHeight||190,L=run.log.filter(r=>r.hr>0);
+  const vals=L.map(r=>r.hr).concat(hr?[hr]:[]);
+  const lo=Math.min(95,...vals)-5,hi=Math.max(170,...vals)+5;
+  const T=Math.max(300,run.el);const X=t=>t/T*(Wd-70),Y=v=>H-(v-lo)/(hi-lo)*H;
+  let g='';
+  HRZ.forEach(([a,b,c,n])=>{const y1=Y(Math.min(b,hi)),y0=Y(Math.max(a,lo));if(y0<=0||y1>=H)return;const on=run.hz&&a<run.hz[1]&&b>run.hz[0];
+    g+=`<rect x="0" y="${Math.max(0,y1)}" width="${Wd-70}" height="${Math.min(H,y0)-Math.max(0,y1)}" fill="${c}" opacity="${on?.4:.08}"/><text x="${Wd-66}" y="${(Math.max(0,y1)+Math.min(H,y0))/2+4}" font-size="12" font-weight="${on?700:400}" fill="${on?'var(--ink)':'var(--mut)'}">${on?'▶ ':''}${n}</text>`});
+  if(run.hz){const t=Y(Math.min(run.hz[1],hi)),b=Y(Math.max(run.hz[0],lo));g+=`<rect x="0" y="${Math.max(0,t)}" width="${Wd-70}" height="${Math.max(0,Math.min(H,b)-Math.max(0,t))}" fill="none" stroke="var(--acc)" stroke-width="2"/>`}
+  if(L.length>1){const step=Math.max(1,Math.floor(L.length/600));let d='';L.forEach((r,i)=>{if(i%step&&i!==L.length-1)return;d+=(d?'L':'M')+X(i+1).toFixed(1)+','+Y(r.hr).toFixed(1)});
+    g+=`<path d="${d}" fill="none" stroke="var(--z6)" stroke-width="2.5" stroke-linejoin="round"/>`}
+  if(hr){const cx=X(Math.max(1,L.length)),cy=Y(hr);g+=`<line x1="0" x2="${Wd-70}" y1="${cy}" y2="${cy}" stroke="var(--z6)" stroke-dasharray="3 5" stroke-width="1" opacity=".6"/><circle cx="${cx}" cy="${cy}" r="7" fill="var(--z6)" stroke="var(--card)" stroke-width="2"/><text x="${Math.min(cx+12,Wd-150)}" y="${Math.max(18,cy-10)}" font-size="20" font-weight="700" fill="var(--ink)">${hr} bpm</text>`}
+  else g+=`<text x="${(Wd-70)/2}" y="${H/2}" text-anchor="middle" font-size="15" fill="var(--mut)">Verbind je hartslagband om hier je hartslag te zien</text>`;
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.innerHTML=g;
+}
+function finish(complete){
+  clearInterval(run.timer);run.on=false;document.body.classList.remove('riding');
+  if(tr.proto)setPower(100);
+  ['btnPause','btnSkip','btnMinus','btnPlus','btnStop'].forEach(b=>$(b).disabled=true);$('btnStart').disabled=false;$('btnPause').textContent='Pauze';
+  const segs=cur().segs,L=run.log,pw=L.filter(r=>r.pw>0);
+  const avg=pw.length?Math.round(pw.reduce((a,r)=>a+r.pw,0)/pw.length):0;
+  const hrs=L.filter(r=>r.hr>0);const ahr=hrs.length?Math.round(hrs.reduce((a,r)=>a+r.hr,0)/hrs.length):0;const mhr=hrs.length?Math.max(...hrs.map(r=>r.hr)):0;
+  let np=0;if(L.length>=30){const r=[];for(let i=29;i<L.length;i++){let s=0;for(let j=i-29;j<=i;j++)s+=L[j].pw;r.push(Math.pow(s/30,4))}np=Math.round(Math.pow(r.reduce((a,b)=>a+b,0)/r.length,.25))}
+  let h=`<b>${complete?'Training afgewerkt.':'Training gestopt.'}</b> Duur ${fmt(run.el)} · gem. ${avg||'–'} W · NP ${np||'–'} W · gem. HR ${ahr||'–'} · max HR ${mhr||'–'}`;
+  const isRamp=cur().name==='Rampentest';
+  if(isRamp&&L.length>=60){let best=0;for(let i=59;i<L.length;i++){let s=0;for(let j=i-59;j<=i;j++)s+=L[j].pw;best=Math.max(best,s/60)}
+    const est=Math.round(best*.75);h+=`<br>Beste minuut: ${Math.round(best)} W → geschatte FTP <b>${est} W</b> <button id="useFtp">Gebruik als FTP</button>`;
+    setTimeout(()=>{const b=$('useFtp');if(b)b.onclick=()=>{setFtp(est);b.textContent='Opgeslagen'}},0)}
+  const pct=Math.min(1,run.el/dur(segs)),bk=sel.w+sel.d;
+  if(run.el>=60){const pv=log[bk];if(!pv||pv.cleared||pct>=Number(pv.pct||0)){log[bk]={pct:+pct.toFixed(3),min:Math.round(run.el/60),avg,np,hr:ahr,at:new Date().toISOString()};store.set('log',log);syncDone();saveCloud()}}
+  h+=`<br>${Math.round(pct*100)}% van de training gedaan${pct>=.75?' · telt als goed ✓':' · onder 75%: telt niet als goed'}`;
+  $('summary').innerHTML=h;$('summary').style.display='block';
+  if(L.length>10)$('btnTcx').style.display='inline-block';
+  renderAll();
+}
+function tcx(){
+  const L=run.log,t0=run.startAt,iso=t=>new Date(t).toISOString();let dist=0;
+  const pts=L.map(r=>{dist+=r.sp||0;return `<Trackpoint><Time>${iso(t0+r.t*1000)}</Time><DistanceMeters>${dist.toFixed(1)}</DistanceMeters>${r.hr?`<HeartRateBpm><Value>${r.hr}</Value></HeartRateBpm>`:''}<Cadence>${Math.min(254,r.cad||0)}</Cadence><Extensions><ns3:TPX><ns3:Watts>${r.pw||0}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`}).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>${iso(t0)}</Id><Lap StartTime="${iso(t0)}"><TotalTimeSeconds>${run.el}</TotalTimeSeconds><DistanceMeters>${dist.toFixed(1)}</DistanceMeters><Calories>0</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`;
+}
+function setFtp(v){v=Math.round(+v);if(!(v>=100&&v<=500))return;FTP=v;store.set('ftp',v);$('ftp').value=v;renderSession()}
+
+// ---------- Dashboard ----------
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayD=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
+function sesStat(k){const l=log[k];if(!l||typeof l!=='object'||l.cleared||l.pct==null)return null;return Number(l.pct)>=.75?'ok':'low'}
+function syncDone(){done={};Object.keys(log).forEach(k=>{if(sesStat(k)==='ok')done[k]=true});store.set('done',done)}
+function sessions(){const B=[],K=[];for(let w=0;w<W.length;w++){
+  DAYS.forEach(([k,l,dd])=>{if(W[w][k])B.push({w,k:w+k,l,d:addDays(START,w*7+dd)})});
+  KDAYS.forEach(([k,l,dd])=>{if(kweek(w).d[k])K.push({w,k:w+'k'+k,l,d:addDays(START,w*7+dd)})})}return {B,K}}
+function cellSt(s,t){const st=sesStat(s.k);if(st)return st;if(+s.d<+t)return 'miss';if(+s.d===+t)return 'open';return 'plan'}
+function score(arr,t){const due=arr.filter(s=>+s.d<+t||(+s.d===+t&&sesStat(s.k)));const ok=due.filter(s=>sesStat(s.k)==='ok').length;return {ok,n:due.length,pct:due.length?Math.round(ok/due.length*100):null}}
+function cellHtml(s,t){const st=cellSt(s,t);const l=log[s.k];
+  const lab=st==='ok'||st==='low'?s.l+' '+Math.round(Number(l.pct)*100)+'%':st==='miss'?s.l+' ✗':s.l;
+  const tip=`${s.l} ${dstr(s.d)}`+(+s.d<=+t?' · klik om manueel aan te passen':'');
+  return `<button class="dc ${st}" data-k="${s.k}" ${+s.d>+t?'disabled':''} title="${esc(tip)}">${esc(lab)}</button>`}
+function cycle(k){const st=sesStat(k),at=new Date().toISOString();
+  log[k]=!st?{pct:1,manual:true,at}:st==='ok'?{pct:.5,manual:true,at}:{cleared:true,at};
+  store.set('log',log);syncDone();saveCloud();renderDash()}
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+'u'+String(m%60).padStart(2,'0')};
+function sleepSvg(t){const N=28,Wd=720,H=170,L=34,B=22,mx=10;const Y=h=>H-B-h/mx*(H-B-8);const bw=(Wd-L)/N;let g='';
+  [5,6,7,8,9].forEach(v=>{g+=`<line x1="${L}" x2="${Wd}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===7?'var(--mut)':'var(--line)'}" ${v===7?'stroke-dasharray="4 4"':''}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}u</text>`});
+  for(let i=0;i<N;i++){const d=addDays(t,i-N+1),e=sleep[isoD(d)],h=e&&e.h!=null?Number(e.h):NaN,x=L+i*bw;
+    if(isFinite(h)&&h>=0){const hh=Math.min(h,mx),c=h<6?'var(--z6)':h<7?'var(--z5)':'var(--z3)';
+      g+=`<rect x="${x+2}" y="${Y(hh)}" width="${bw-4}" height="${Y(0)-Y(hh)}" rx="3" fill="${c}"><title>${esc(dstr(d)+': '+hm(h)+(e.q?' · kwaliteit '+Number(e.q)+'/5':''))}</title></rect>`}
+    if(i%7===0||i===N-1)g+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${esc(dstr(d))}</text>`}
+  return `<svg id="sleepSvg" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Slaap laatste 28 nachten">${g}</svg>`}
+let syncTxt='Sync: lokaal';
+function syncMsg(s){syncTxt=s;const e=$('syncStat');if(e)e.textContent=s}
+function renderDash(){
+  const t=todayD(),{B,K}=sessions(),sb=score(B,t),sk=score(K,t);
+  const wk=Math.max(0,Math.min(W.length-1,Math.floor((t-START)/864e5/7)));
+  const Bw=B.filter(s=>s.w===wk),Kw=K.filter(s=>s.w===wk);
+  const okW=a=>a.filter(s=>sesStat(s.k)==='ok').length;
+  const l7=[];for(let i=0;i<7;i++){const e=sleep[isoD(addDays(t,-i))];const h=e&&e.h!=null?Number(e.h):NaN;if(isFinite(h))l7.push(h)}
+  const sAvg=l7.length?l7.reduce((a,b)=>a+b,0)/l7.length:null,sLow=l7.filter(h=>h<7).length;
+  const days=Math.ceil((RACE-t)/864e5),pc=x=>x.pct==null?'–':x.pct+'%';
+  let h=`<h2>Dashboard</h2><p class="sub">Goed = minstens 75% van de geplande duur effectief getraind (pauzes tellen niet mee). <span class="pill" id="syncStat">${esc(syncTxt)}</span></p>
+  <div class="kpis">
+   <div class="kpi"><div class="l">Fiets indoor</div><div class="v">${pc(sb)}</div><div class="s">${sb.ok}/${sb.n} goed tot nu · deze week ${okW(Bw)}/${Bw.length}</div></div>
+   <div class="kpi"><div class="l">Kracht</div><div class="v">${pc(sk)}</div><div class="s">${sk.ok}/${sk.n} goed tot nu · deze week ${okW(Kw)}/${Kw.length}</div></div>
+   <div class="kpi"><div class="l">Slaap, gem. 7 nachten</div><div class="v">${sAvg==null?'–':hm(sAvg)}</div><div class="s">${l7.length?sLow+' van '+l7.length+' nachten onder 7u':'Nog niets ingevuld'}</div></div>
+   <div class="kpi"><div class="l">Strade Bianche</div><div class="v">${days}<span style="font-size:16px;color:var(--mut);font-weight:500"> dagen</span></div><div class="s">zo 7 maart 2027</div></div>
+  </div>
+  <h3>Trainingen per week</h3>
+  <div class="lg"><span><span class="sw" style="background:color-mix(in srgb,var(--z3) 60%,var(--card))"></span>goed (≥75%)</span><span><span class="sw" style="background:color-mix(in srgb,var(--z5) 60%,var(--card))"></span>onvoldoende (&lt;75%)</span><span><span class="sw" style="background:color-mix(in srgb,var(--z6) 45%,var(--card))"></span>gemist</span><span><span class="sw" style="border:2px solid var(--acc)"></span>vandaag</span><span>Klik op een dag om manueel aan te passen (goed → 50% → leeg).</span></div>
+  <table class="mx"><tr><td><b>Week</b></td><td><b>Fiets</b></td><td><b>Kracht</b></td><td class="n"><b>Fiets min.</b></td></tr>`;
+  for(let w=0;w<W.length;w++){const st=addDays(START,w*7),bw=B.filter(s=>s.w===w),kw=K.filter(s=>s.w===w);
+    const mins=bw.reduce((a,s)=>{const l=log[s.k];return a+(l&&!l.cleared&&isFinite(Number(l.min))?Number(l.min):0)},0);
+    h+=`<tr class="${w===wk?'nowwk':''}"><td><b>W${w+1}</b> <span class="sub">${dstr(st)}</span></td><td><div class="dcs">${bw.map(s=>cellHtml(s,t)).join('')}</div></td><td><div class="dcs">${kw.map(s=>cellHtml(s,t)).join('')}</div></td><td class="n">${mins||(+st>+t?'':'0')}</td></tr>`}
+  h+=`</table>
+  <h3>Slaap</h3>
+  <div class="sf"><label>Nacht eindigend op<input type="date" id="sDate" value="${isoD(t)}"></label><label>Uren geslapen<input id="sH" inputmode="decimal" placeholder="bv. 7,25" style="width:100px"></label><label>Kwaliteit<select id="sQ"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button class="pri" id="sSave">Opslaan</button><span id="sMsg" class="sub" style="margin:0"></span></div>
+  ${sleepSvg(t)}
+  <p class="sub" style="margin-top:4px">Laatste 28 nachten. Groen ≥ 7u, oranje 6–7u, rood &lt; 6u. Stippellijn = 7u.</p>`;
+  $('dashCard').innerHTML=h;
+  $('dashCard').querySelectorAll('button.dc').forEach(b=>b.onclick=()=>cycle(b.dataset.k));
+  $('sSave').onclick=()=>{const d=$('sDate').value,hv=parseFloat(String($('sH').value).replace(',','.')),q=$('sQ').value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!(hv>=0&&hv<=14)){$('sMsg').textContent='Vul een datum en het aantal uren in (bv. 7,25).';return}
+    sleep[d]={h:Math.round(hv*100)/100,q:q?+q:null,at:new Date().toISOString()};store.set('sleep',sleep);saveCloud();renderDash()};
+}
+// ---------- Sync (zelfde data op laptop en gsm) ----------
+let cref=null,cw=false,cp=false;
+async function saveCloud(){if(!cref)return;if(cw){cp=true;return}cw=true;
+  try{await cref.set({log,sleep,v:1});syncMsg('Sync: bijgewerkt')}catch(e){syncMsg('Sync mislukt, data staat lokaal')}
+  cw=false;if(cp){cp=false;saveCloud()}}
+function mergeIn(d){let ch=false;[['log',log],['sleep',sleep]].forEach(([n,loc])=>{const r=d&&d[n];if(!r||typeof r!=='object')return;
+  for(const [k,v] of Object.entries(r)){if(!v||typeof v!=='object')continue;if(!loc[k]||String(v.at||'')>String(loc[k].at||'')){loc[k]=v;ch=true}}});return ch}
+function needsPush(d){return [['log',log],['sleep',sleep]].some(([n,loc])=>Object.entries(loc).some(([k,v])=>{const r=d&&d[n]&&d[n][k];return !r||String(v.at||'')>String(r.at||'')}))}
+function applyRemote(d){if(mergeIn(d)){store.set('log',log);store.set('sleep',sleep);syncDone();if(!run.on&&!krun.on)renderAll()}}
+(async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');if(!db){syncMsg('Sync: alleen lokaal');return}
+  cref=db.doc('tracker/peter');syncMsg('Sync: laden…');
+  const s=await cref.get();const d=s.exists?s.data():null;if(d)applyRemote(d);
+  if(!d||needsPush(d))await saveCloud();syncMsg('Sync: bijgewerkt');
+  cref.onSnapshot(x=>{if(x.exists)applyRemote(x.data())},()=>syncMsg('Sync gestopt, herlaad de pagina'));
+}catch(e){syncMsg('Sync: alleen lokaal')}})();
+syncDone();
+
+// ---------- Knoppen ----------
+$('btnDash').onclick=()=>{if(run.on||krun.on)return;mode=mode==='dash'?'bike':'dash';renderAll()};
+$('ftp').value=FTP;$('ftp').onchange=e=>setFtp(e.target.value);
+$('btnTr').onclick=connectTrainer;$('btnHr').onclick=connectHr;
+$('btnStart').onclick=startRun;
+$('kStart').onclick=kStart;
+$('kPause').onclick=()=>{krun.paused=!krun.paused;$('kPause').textContent=krun.paused?'Hervat':'Pauze';kTick(true)};
+$('kSkip').onclick=()=>{krun.i++;krun.t=0;if(krun.i>=krun.st.length){kFinish(true);return}kTick(true)};
+let kArm=0;$('kStop').onclick=()=>{if(Date.now()-kArm<3000)kFinish(false);else{kArm=Date.now();$('kStop').textContent='Zeker? Klik nogmaals';setTimeout(()=>$('kStop').textContent='Stop',3000)}};
+$('btnPause').onclick=()=>{run.paused=!run.paused;$('btnPause').textContent=run.paused?'Hervat':'Pauze';tick(true)};
+$('btnSkip').onclick=()=>{const segs=cur().segs;run.i++;run.t=0;if(run.i>=segs.length){finish(true);return}renderSegs();tick(true)};
+$('btnMinus').onclick=()=>{run.inten=Math.max(.7,+(run.inten-.05).toFixed(2));tick(true)};
+$('btnPlus').onclick=()=>{run.inten=Math.min(1.2,+(run.inten+.05).toFixed(2));tick(true)};
+let stopArm=0;$('btnStop').onclick=()=>{if(Date.now()-stopArm<3000){finish(false)}else{stopArm=Date.now();$('btnStop').textContent='Zeker? Klik nogmaals';setTimeout(()=>$('btnStop').textContent='Stop',3000)}};
+let dl=null;(async()=>{try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(e){}})();
+$('btnTcx').onclick=async()=>{const name=`tacx_${new Date(run.startAt).toISOString().slice(0,10)}_w${sel.w+1}${sel.d}.tcx`;const data=tcx();
+  if(dl){try{await dl.save({filename:name,data})}catch(e){msg('Download geweigerd of mislukt.')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.garmin.tcx+xml'}));a.download=name;document.body.appendChild(a);a.click();a.remove()};
+window.addEventListener('beforeunload',e=>{if(run.on||krun.on){e.preventDefault();e.returnValue=''}});
+document.addEventListener('keydown',e=>{if(krun.on&&e.code==='Space'){e.preventDefault();$('kPause').click();return}if(!run.on||e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();$('btnPause').click()}if(e.key==='ArrowUp')$('btnPlus').click();if(e.key==='ArrowDown')$('btnMinus').click()});
+
+let wl=null;
+async function keepAwake(){if(document.visibilityState!=='visible'||wl)return;
+  if(!('wakeLock' in navigator)){stat('wlStat','Scherm: niet ondersteund',false);return}
+  try{wl=await navigator.wakeLock.request('screen');stat('wlStat','Scherm blijft aan',true);
+    wl.addEventListener('release',()=>{wl=null;stat('wlStat','Scherm: kan uitgaan',false)})}
+  catch(e){stat('wlStat','Scherm: geblokkeerd',false)}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+document.addEventListener('click',()=>keepAwake());
+setInterval(keepAwake,30000);keepAwake();
+sel=todayPick();renderAll();
+(async()=>{try{if(!window.claude||!window.claude.use)return;const d=await window.claude.use('desktop');if(!d||!d.install)return;
+  if(await d.install.state()==='available'){const b=$('btnInstall');b.style.display='inline-block';b.onclick=async()=>{try{await d.install.request()}catch(e){msg('Installeren mislukt: '+e.message)}}}}catch(e){}})();
+if(!navigator.bluetooth)msg('Open dit bestand in Chrome of Edge om je Tacx te verbinden.');
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
