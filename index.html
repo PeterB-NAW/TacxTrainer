@@ -116,6 +116,39 @@ button.dc:disabled{opacity:.7}
 .sf input,.sf select{font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
 #sleepSvg{width:100%;height:auto;display:block;margin-top:10px}
 tr.nowwk td{background:var(--acc2)}
+#kList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px}
+.kex{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.kexfig .figbig{width:100%;max-width:340px;margin:0 auto}
+.kexh{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:16px}
+.kexbody p{margin:2px 0 4px;font-size:15px}
+body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{display:none}
+#kRun{text-align:center}
+#kRun .figbig{margin:8px auto;max-height:28vh;width:auto;max-width:100%}
+#kRun .khow{margin-left:auto;margin-right:auto}
+@media (max-width:700px){
+  header{gap:8px;padding:10px 12px}
+  header{position:static}
+  body.krmode #trStat,body.krmode #btnTr,body.krmode #hrStat,body.krmode #btnHr,body.krmode #msg{display:none}
+  #krCard,#bikeCard{scroll-margin-top:8px}
+  header h1{font-size:16px;margin-right:4px}
+  main{padding:10px;gap:10px}
+  .card{padding:12px}
+  #weeks{max-height:none}
+  h2{font-size:18px}
+  .kname{font-size:clamp(24px,7.5vw,38px)}
+  .kside{font-size:20px}
+  .kclock{font-size:clamp(80px,30vw,140px);margin:4px 0}
+  .khow{font-size:17px}
+  body.kring header{display:none}
+  body.kring main{padding:6px}
+  body.kring #krCard{min-height:calc(100vh - 12px);display:flex !important;flex-direction:column}
+  body.kring #kRun{flex:1}
+  #kBtns{position:sticky;bottom:0;background:var(--card);padding:10px 0 4px;margin-top:8px}
+  body.kring #kBtns button{flex:1;padding:14px 6px;font-size:17px}
+  #kStart{flex:1;padding:14px;font-size:17px}
+  body:not(.kring) #kPause,body:not(.kring) #kSkip,body:not(.kring) #kStop{display:none}
+  .wk .ds button{padding:8px 0}
+}
 </style>
 </head>
 <body>
@@ -175,21 +208,21 @@ tr.nowwk td{background:var(--acc2)}
         <div class="kphase" id="kPhase"></div>
         <div class="kname" id="kName"></div>
         <div class="kside" id="kSide"></div>
-        <div id="kFig"></div>
         <div class="kclock" id="kClock"></div>
         <div class="kbar"><div id="kBar"></div></div>
+        <div id="kFig"></div>
         <p class="khow" id="kHow"></p>
         <a id="kVid" href="#" target="_blank" rel="noopener">▶ Video bekijken</a>
         <p class="sub" id="kNext"></p>
       </div>
-      <div class="row">
+      <div class="row" id="kBtns">
         <button class="pri" id="kStart">Start krachttraining</button>
         <button id="kPause" disabled>Pauze</button>
         <button id="kSkip" disabled>Volgende ›</button>
         <button id="kStop" disabled>Stop</button>
       </div>
       <div id="kDone" class="info" style="display:none"></div>
-      <table id="kList" style="margin-top:12px"></table>
+      <div id="kList"></div>
     </div>
     <div class="card" id="dashCard" style="display:none"></div>
   </div>
@@ -371,7 +404,7 @@ function renderKr(){
   const tot=st.reduce((a,s)=>a+s.s,0);
   $('kTitle').textContent=`Week ${ksel.w+1} · ${dd[1]} ${dstr(addDays(START,ksel.w*7+dd[2]))} — ${KT[key].n}`;
   $('kDesc').textContent=`${kw.r} ronde${kw.r>1?'s':''}, ${kw.w} sec per oefening, ${kw.rs||15} sec rust. Duur ${fmt(tot)}.${key.startsWith('coreB')?' Je hebt een fitbal van 75 cm nodig.':''} Rugpijn = stoppen.`;
-  const seen={};$('kList').innerHTML='<tr><td></td><td><b>Oefening</b></td><td class="n"><b>Tijd</b></td></tr>'+ex.filter(e=>{if(seen[e.n])return false;return seen[e.n]=1}).map(e=>`<tr><td>${figSvg(e.k)}</td><td><b>${e.n}</b>${e.side?' (L &amp; R)':''}<br>${e.h}<br><a href="${vidUrl(e.q)}" target="_blank" rel="noopener">▶ Video bekijken</a></td><td class="n">${kw.w}s</td></tr>`).join('');
+  const seen={};$('kList').innerHTML=ex.filter(e=>{if(seen[e.n])return false;return seen[e.n]=1}).map((e,i)=>`<div class="kex"><div class="kexfig">${figSvg(e.k,true)}</div><div class="kexbody"><div class="kexh"><b>${i+1}. ${e.n}</b><span class="pill">${kw.w}s${e.side?' · L &amp; R':''}</span></div><p>${e.h}</p><a href="${vidUrl(e.q)}" target="_blank" rel="noopener">▶ Video bekijken</a></div></div>`).join('');
 }
 function kTick(first){
   const st=krun.st;
@@ -385,10 +418,10 @@ function kTick(first){
 }
 function kStart(){try{actx=actx||new AudioContext()}catch(e){}
   krun.st=kSteps(ksel.w,ksel.d).st;Object.assign(krun,{on:true,paused:false,i:0,t:0,work:0});
-  $('kRun').style.display='block';$('kDone').style.display='none';document.body.classList.add('riding');window.scrollTo(0,0);
+  $('kRun').style.display='block';$('kDone').style.display='none';document.body.classList.add('riding','kring');window.scrollTo(0,0);
   ['kPause','kSkip','kStop'].forEach(b=>$(b).disabled=false);$('kStart').disabled=true;
   krun.timer=setInterval(kTick,1000);kTick(true)}
-function kFinish(complete){clearInterval(krun.timer);krun.on=false;document.body.classList.remove('riding');
+function kFinish(complete){clearInterval(krun.timer);krun.on=false;document.body.classList.remove('riding','kring');
   ['kPause','kSkip','kStop'].forEach(b=>$(b).disabled=true);$('kStart').disabled=false;$('kPause').textContent='Pauze';$('kRun').style.display='none';
   const tw=krun.st.reduce((a,s)=>a+(s.rest?0:s.s),0),kp=tw?Math.min(1,krun.work/tw):0,kk=ksel.w+'k'+ksel.d;
   if(krun.work>=20){const pv=log[kk];if(!pv||pv.cleared||kp>=Number(pv.pct||0)){log[kk]={pct:+kp.toFixed(3),min:Math.round(krun.work/60),at:new Date().toISOString()};store.set('log',log);syncDone();saveCloud()}}
@@ -405,7 +438,7 @@ function renderWeeks(){
     return `<div class="wk ${i===cur?'now':''}"><div class="h"><b>Week ${i+1}</b><span>${dstr(st)} – ${dstr(addDays(st,6))}</span></div>
     <div class="ds">${DAYS.filter(([k])=>wk[k]).map(([k,l,dd])=>`<button data-w="${i}" data-d="${k}" class="${mode==='bike'&&sel.w===i&&sel.d===k?'sel':''} ${done[i+k]?'done':''} ${isToday(i,dd)?'today':''}" title="${wk[k].name}">${done[i+k]?'✓ ':''}${l}</button>`).join('')}</div>
     <div class="lbl">Kracht</div><div class="ds">${KDAYS.filter(([k])=>kweek(i).d[k]).map(([k,l,dd])=>`<button data-kw="${i}" data-kd="${k}" class="${mode==='kr'&&ksel.w===i&&ksel.d===k?'sel':''} ${done[i+'k'+k]?'done':''} ${isToday(i,dd)?'today':''}" title="${KT[kweek(i).d[k]].n}">${done[i+'k'+k]?'✓':l}</button>`).join('')}</div></div>`}).join('');
-  $('weeks').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(run.on||krun.on)return;
+  $('weeks').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(run.on||krun.on)return;setTimeout(()=>{if(innerWidth<900){const c=['krCard','bikeCard'].map($).find(x=>x&&x.style.display!=='none');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}},50);
     if(b.dataset.kd){mode='kr';ksel={w:+b.dataset.kw,d:b.dataset.kd}}else{mode='bike';sel={w:+b.dataset.w,d:b.dataset.d}}renderAll()});
 }
 function cur(){return W[sel.w][sel.d]}
@@ -438,7 +471,7 @@ function renderSegs(){
   segs.map((s,i)=>{const a=wattAt(s,0),b=wattAt(s,s.s);const pc=s.w?Math.round(s.w/FTP*100):Math.round(s.p*100)+(s.p2!=null?'→'+Math.round(s.p2*100):'');
    return `<tr class="${run.on&&i===run.i?'cur':''}"><td><span class="sw" style="background:${zoneCol(segPct(s))}"></span>${s.t}</td><td class="n">${fmt(s.s)}</td><td class="n">${a===b?a:a+'→'+b}</td><td class="n">${pc}</td><td class="n">${s.c||''}</td></tr>`}).join('');
 }
-function renderAll(){renderWeeks();const kr=mode==='kr',ds=mode==='dash';document.body.classList.toggle('dash',ds);$('btnDash').textContent=ds?'‹ Terug naar training':'📊 Dashboard';
+function renderAll(){renderWeeks();const kr=mode==='kr',ds=mode==='dash';document.body.classList.toggle('krmode',kr);document.body.classList.toggle('dash',ds);$('btnDash').textContent=ds?'‹ Terug naar training':'📊 Dashboard';
   $('bikeCard').style.display=kr||ds?'none':'';$('segsCard').style.display=kr||ds?'none':'';$('krCard').style.display=kr?'':'none';$('dashCard').style.display=ds?'':'none';
   if(ds)renderDash();else if(kr)renderKr();else renderSession()}
 
