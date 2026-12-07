@@ -673,6 +673,10 @@ function applyRemote(d){if(mergeIn(d)){store.set('log',log);store.set('sleep',sl
   cref.onSnapshot(x=>{if(x.exists)applyRemote(x.data())},()=>syncMsg('Sync gestopt, herlaad de pagina'));
 }catch(e){syncMsg('Sync: alleen lokaal')}})();
 syncDone();
+// ---------- Garmin-log van GitHub (bijgewerkt door coach) ----------
+(async()=>{try{const r=await fetch('data/log.json',{cache:'no-store'});if(!r.ok)return;const d=await r.json();
+  if(mergeIn(d)){store.set('log',log);store.set('sleep',sleep);syncDone();if(!run.on&&!krun.on)renderAll()}
+  syncMsg('Sync: Garmin-log '+(d.updated||'')+' geladen')}catch(e){}})();
 
 // ---------- Knoppen ----------
 $('btnDash').onclick=()=>{if(run.on||krun.on)return;mode=mode==='dash'?'bike':'dash';renderAll()};
