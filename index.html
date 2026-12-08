@@ -125,6 +125,7 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
 #kRun{text-align:center}
 #kRun .figbig{margin:8px auto;max-height:28vh;width:auto;max-width:100%}
 #kRun .khow{margin-left:auto;margin-right:auto}
+.wkall{width:100%;margin-top:4px;padding:10px;color:var(--acc);font-weight:600}
 @media (max-width:700px){
   header{gap:8px;padding:10px 12px}
   header{position:static}
@@ -153,7 +154,7 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
 </head>
 <body>
 <header>
-  <h1>TacxTrainer</h1>
+  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12</small></h1>
   <button id="btnDash">📊 Dashboard</button>
   <label class="ftp">FTP <input id="ftp" type="number" min="100" max="500"> W</label>
   <span class="grow"></span>
@@ -432,13 +433,17 @@ function todayPick(){const t=new Date();t.setHours(0,0,0,0);const diff=Math.floo
   if(dow<=1)return {w,d:dow===0?'ma':'di'};if(dow<=3)return {w,d:'do'};if(dow<=5)return {w,d:'za'};if(dow===6&&W[w].zo)return {w,d:'zo'};return w<13?{w:w+1,d:'ma'}:{w,d:'do'};}
 const isToday=(w,dd)=>{const t=new Date();t.setHours(0,0,0,0);return +addDays(START,w*7+dd)===+t};
 
+let showAllWeeks=false;
 function renderWeeks(){
   const cur=todayPick().w;
+  const compact=innerWidth<=700&&!showAllWeeks;
   $('weeks').innerHTML=W.map((wk,i)=>{const st=addDays(START,i*7);
+    if(compact&&(i<cur||i>cur+1))return '';
     return `<div class="wk ${i===cur?'now':''}"><div class="h"><b>Week ${i+1}</b><span>${dstr(st)} – ${dstr(addDays(st,6))}</span></div>
     <div class="ds">${DAYS.filter(([k])=>wk[k]).map(([k,l,dd])=>`<button data-w="${i}" data-d="${k}" class="${mode==='bike'&&sel.w===i&&sel.d===k?'sel':''} ${done[i+k]?'done':''} ${isToday(i,dd)?'today':''}" title="${wk[k].name}">${done[i+k]?'✓ ':''}${l}</button>`).join('')}</div>
-    <div class="lbl">Kracht</div><div class="ds">${KDAYS.filter(([k])=>kweek(i).d[k]).map(([k,l,dd])=>`<button data-kw="${i}" data-kd="${k}" class="${mode==='kr'&&ksel.w===i&&ksel.d===k?'sel':''} ${done[i+'k'+k]?'done':''} ${isToday(i,dd)?'today':''}" title="${KT[kweek(i).d[k]].n}">${done[i+'k'+k]?'✓':l}</button>`).join('')}</div></div>`}).join('');
-  $('weeks').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(run.on||krun.on)return;setTimeout(()=>{if(innerWidth<900){const c=['krCard','bikeCard'].map($).find(x=>x&&x.style.display!=='none');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}},50);
+    <div class="lbl">Kracht</div><div class="ds">${KDAYS.filter(([k])=>kweek(i).d[k]).map(([k,l,dd])=>`<button data-kw="${i}" data-kd="${k}" class="${mode==='kr'&&ksel.w===i&&ksel.d===k?'sel':''} ${done[i+'k'+k]?'done':''} ${isToday(i,dd)?'today':''}" title="${KT[kweek(i).d[k]].n}">${done[i+'k'+k]?'✓':l}</button>`).join('')}</div></div>`}).join('')+(innerWidth<=700?`<button id="wkAll" class="wkall">${showAllWeeks?'Enkel deze en volgende week':'Alle 14 weken tonen'}</button>`:'');
+  const wa=$('wkAll');if(wa)wa.onclick=e=>{e.stopPropagation();showAllWeeks=!showAllWeeks;renderWeeks()};
+  $('weeks').querySelectorAll('button:not(#wkAll)').forEach(b=>b.onclick=()=>{if(run.on||krun.on)return;setTimeout(()=>{if(innerWidth<900){const c=['krCard','bikeCard'].map($).find(x=>x&&x.style.display!=='none');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}},50);
     if(b.dataset.kd){mode='kr';ksel={w:+b.dataset.kw,d:b.dataset.kd}}else{mode='bike';sel={w:+b.dataset.w,d:b.dataset.d}}renderAll()});
 }
 function cur(){return W[sel.w][sel.d]}
