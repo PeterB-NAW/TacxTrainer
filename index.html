@@ -592,7 +592,7 @@ function tick(first){
   const off=steady&&now-run.tgtAt>=10000&&Math.abs(devi)>.12;
   run.miss=off?(run.miss||0)+1:0;
   if(run.miss===8){run.lastSentAt=0;if(tr.proto==='ftms'){bleWrite(tr.cp,[0x00],true);bleWrite(tr.cp,[0x07],true)}
-    msg(`Vermogen ${p3} W i.p.v. ${tgtSend} W: doel opnieuw naar Tacx gestuurd (${hhmm()}).`+(devi<0?' Haal je het niet? Schakel naar een zwaarder verzet: de Flow remt minder bij lage snelheid.':''))}
+    msg(`Vermogen ${p3} W i.p.v. ${tgtSend} W: doel opnieuw naar Tacx gestuurd (${hhmm()}).`+(devi<0?' Haal je het niet? Schakel naar een zwaarder verzet: de Vortex remt minder bij lage snelheid.':''))}
   if(run.miss>=25&&run.fixSeg!==run.i&&tr.dev){run.fixSeg=run.i;run.miss=0;msg(`Tacx volgt het doel niet: verbinding wordt opnieuw opgebouwd (${hhmm()}).`);try{tr.dev.gatt.disconnect()}catch(e){}}
   if(tr.proto&&(tgtSend!==run.lastSent||now-run.lastSentAt>=2000)){if(tgtSend!==run.lastSent)run.lastChgAt=now;setPower(tgtSend);run.lastSent=tgtSend;run.lastSentAt=now}
   // FE-C: om de 5 s nagaan welk doel de Tacx echt ingesteld heeft en meteen corrigeren als dat niet klopt.
