@@ -482,16 +482,35 @@ const tr={proto:null,tx:null,cp:null,dev:null,power:0,cad:0,speed:0,last:0};
 let hr=0,hrDev=null;
 let wq=Promise.resolve();
 const withTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
-function bleWrite(ch,bytes,resp){wq=wq.then(()=>{const v=new Uint8Array(bytes);
-  const p=(!resp&&ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse)?ch.writeValueWithoutResponse(v):(ch.writeValueWithResponse?ch.writeValueWithResponse(v):ch.writeValue(v));
-  return withTO(p,2500)}).then(()=>{tr.wOk=Date.now()},e=>console.warn('write',e));return wq}
+// Bluetooth-schrijfacties strikt na elkaar. Loopt een schrijfactie niet binnen 2,5 s af, dan telt ze als mislukt,
+// maar de volgende start pas als de vorige echt klaar is (max 6 s), anders botsen ze ("GATT operation already in progress").
+function bleWrite(ch,bytes,resp){const job=wq.then(()=>{if(!ch)return false;const v=new Uint8Array(bytes);let p;
+  try{p=(!resp&&ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse)?ch.writeValueWithoutResponse(v):(ch.writeValueWithResponse?ch.writeValueWithResponse(v):ch.writeValue(v))}catch(e){console.warn('write',e);return false}
+  const ok=withTO(p,2500).then(()=>{tr.wOk=Date.now();return true},e=>{console.warn('write',e);return false});
+  return Promise.all([ok,Promise.race([p.catch(()=>{}),waitMs(6000)])]).then(r=>r[0])});
+  wq=job.catch(()=>false);return wq}
+const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
 function fecMsg(d){const m=[0xA4,0x09,0x4E,0x05,...d];let c=0;for(const b of m)c^=b;m.push(c);return m}
-function setPower(w){w=Math.max(0,Math.min(1500,Math.round(w)));
-  if(tr.proto==='fec'){const v=w*4;return bleWrite(tr.tx,fecMsg([0x31,0xFF,0xFF,0xFF,0xFF,0xFF,v&0xFF,(v>>8)&0xFF]))}
-  if(tr.proto==='ftms')return bleWrite(tr.cp,[0x05,w&0xFF,(w>>8)&0xFF],true)}
+// Doelvermogen: enkel het laatste doel wacht in de rij, zodat een trage Tacx nooit een verouderd doel nagestuurd krijgt.
+let pwBusy=false;
+function setPower(w){tr.pendW=Math.max(0,Math.min(1500,Math.round(w)));if(!pwBusy)pumpPower()}
+async function pumpPower(){pwBusy=true;
+  try{while(tr.pendW!=null&&tr.proto){const w=tr.pendW;tr.pendW=null;
+    if(tr.proto==='fec'){const v=w*4;await bleWrite(tr.tx,fecMsg([0x31,0xFF,0xFF,0xFF,0xFF,0xFF,v&0xFF,(v>>8)&0xFF]))}
+    else if(tr.proto==='ftms'){tr.lastFtmsW=w;await bleWrite(tr.cp,[0x05,w&0xFF,(w>>8)&0xFF],true)}}}
+  finally{pwBusy=false}}
+// FE-C: vraag de Tacx welk doelvermogen hij werkelijk ingesteld heeft (common page 70 → antwoord page 0x31).
+function fecAskTarget(){if(tr.proto==='fec')bleWrite(tr.tx,fecMsg([0x46,0xFF,0xFF,0xFF,0xFF,0x01,0x31,0x01]))}
 function onFec(e){const d=e.target.value;if(d.byteLength<12||d.getUint8(0)!==0xA4)return;const pg=d.getUint8(4);
   if(pg===0x19){const c=d.getUint8(6);tr.cad=c===0xFF?0:c;tr.power=d.getUint8(9)|((d.getUint8(10)&0x0F)<<8);if(tr.power===0xFFF)tr.power=0;tr.last=Date.now()}
-  else if(pg===0x10){tr.speed=d.getUint16(8,true)/1000}}
+  else if(pg===0x10){tr.speed=d.getUint16(8,true)/1000}
+  else if(pg===0x31){tr.ackW=Math.round(d.getUint16(10,true)/4);tr.ackAt=Date.now()}}
+// FTMS: antwoord op elk commando lezen. Weigert de Tacx (bv. omdat een andere app de controle heeft), dan vragen we de controle terug.
+function onCp(e){const d=e.target.value;if(d.byteLength<3||d.getUint8(0)!==0x80)return;const op=d.getUint8(1),res=d.getUint8(2);
+  if(res===0x01){if(op===0x05){tr.ackW=tr.lastFtmsW;tr.ackAt=Date.now()}return}
+  console.warn('FTMS geweigerd',op,res);
+  if((op===0x05||op===0x07)&&Date.now()-(tr.ctlAt||0)>5000){tr.ctlAt=Date.now();bleWrite(tr.cp,[0x00],true);bleWrite(tr.cp,[0x07],true);if(run.on)run.lastSentAt=0;
+    msg('Tacx weigerde het doelvermogen: controle opnieuw opgevraagd. Staat de Tacx niet ook verbonden met je Garmin of een andere app?')}}
 function onBike(e){const d=e.target.value;const f=d.getUint16(0,true);let o=2;
   if(!(f&1)){tr.speed=d.getUint16(o,true)/100/3.6;o+=2}if(f&2)o+=2;if(f&4){tr.cad=Math.round(d.getUint16(o,true)/2);o+=2}if(f&8)o+=2;if(f&16)o+=3;if(f&32)o+=2;
   if(f&64){tr.power=d.getInt16(o,true);o+=2}tr.last=Date.now()}
@@ -499,10 +518,10 @@ async function setupTrainer(dev){
   const srv=await dev.gatt.connect();
   try{const s=await srv.getPrimaryService(FEC_S);tr.tx=await s.getCharacteristic(FEC_TX);const rx=await s.getCharacteristic(FEC_RX);
     await rx.startNotifications();rx.addEventListener('characteristicvaluechanged',onFec);tr.proto='fec';}
-  catch(e){const s=await srv.getPrimaryService(FTMS);tr.cp=await s.getCharacteristic(FTMS_CP);await tr.cp.startNotifications();
+  catch(e){const s=await srv.getPrimaryService(FTMS);tr.cp=await s.getCharacteristic(FTMS_CP);await tr.cp.startNotifications();tr.cp.addEventListener('characteristicvaluechanged',onCp);
     const bd=await s.getCharacteristic(FTMS_BIKE);await bd.startNotifications();bd.addEventListener('characteristicvaluechanged',onBike);
     await bleWrite(tr.cp,[0x00],true);await bleWrite(tr.cp,[0x07],true);tr.proto='ftms';}
-  tr.wOk=Date.now();if(run.on){run.lastSentAt=0;run.lastSent=-1}
+  tr.wOk=Date.now();tr.ackW=null;tr.ackAt=0;tr.pendW=null;if(run.on){run.lastSentAt=0;run.lastSent=-1}
   stat('trStat',`Trainer: ${dev.name||'Tacx'} (${tr.proto==='fec'?'FE-C':'FTMS'})`,true);
 }
 let reconn=0;
@@ -537,7 +556,7 @@ function beep(f=880,ms=120){try{actx=actx||new AudioContext();const o=actx.creat
 function startRun(){
   try{actx=actx||new AudioContext()}catch(e){}
   if(!tr.proto&&!confirmNoTrainer())return;
-  Object.assign(run,{on:true,paused:false,i:0,t:0,el:0,inten:1,log:[],lastSent:-1,lastSentAt:0,startAt:Date.now(),buf:[],idle:0,segPw:[],dist:0,logKey:sel.w+sel.d,miss:0,p3:null});keepAwake();
+  Object.assign(run,{on:true,paused:false,i:0,t:0,el:0,inten:1,log:[],lastSent:-1,lastSentAt:0,startAt:Date.now(),buf:[],idle:0,segPw:[],dist:0,logKey:sel.w+sel.d,miss:0,p3:null,prevTgt:null,tgtAt:0,fixSeg:-1,askAt:0,lastChgAt:0});keepAwake();
   $('ride').style.display='block';$('summary').style.display='none';$('btnTcx').style.display='none';
   ['btnPause','btnSkip','btnMinus','btnPlus','btnStop'].forEach(b=>$(b).disabled=false);$('btnStart').disabled=true;
   document.body.classList.add('riding');window.scrollTo(0,0);
@@ -562,10 +581,24 @@ function tick(first){
   const tgtSend=run.paused?Math.min(100,tgt):tgt;
   run.buf.push(tr.power);if(run.buf.length>3)run.buf.shift();
   const p3=Math.round(run.buf.reduce((a,b)=>a+b,0)/run.buf.length);run.p3=p3;
-  const off=!!tr.proto&&!run.paused&&tr.cad>50&&tgtSend>0&&Math.abs(p3-tgtSend)/tgtSend>.2;
+  // Bewaking doelvermogen. Na een grote doelwijziging, pauze of lage cadans krijgt ERG 10 s om bij te sturen;
+  // daarna telt elke seconde met >12% afwijking. 8 s: doel opnieuw forceren (FTMS: ook controle terugvragen).
+  // 25 s: verbinding met de Tacx volledig opnieuw opbouwen (max. 1x per blok).
+  const now=Date.now(),hhmm=()=>new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+  const steady=!!tr.proto&&!run.paused&&tr.cad>50&&tgtSend>0;
+  if(!steady||run.prevTgt==null||Math.abs(tgtSend-run.prevTgt)>Math.max(10,run.prevTgt*.1))run.tgtAt=now;
+  run.prevTgt=tgtSend;
+  const devi=steady?(p3-tgtSend)/tgtSend:0;
+  const off=steady&&now-run.tgtAt>=10000&&Math.abs(devi)>.12;
   run.miss=off?(run.miss||0)+1:0;
-  if(run.miss>=12){run.miss=0;run.lastSentAt=0;if(tr.proto==='ftms')bleWrite(tr.cp,[0x00],true);msg(`Vermogen week af van doel: opnieuw naar Tacx gestuurd (${new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})}).`)}
-  if(tr.proto&&(tgtSend!==run.lastSent||Date.now()-run.lastSentAt>=2000)){setPower(tgtSend);run.lastSent=tgtSend;run.lastSentAt=Date.now()}
+  if(run.miss===8){run.lastSentAt=0;if(tr.proto==='ftms'){bleWrite(tr.cp,[0x00],true);bleWrite(tr.cp,[0x07],true)}
+    msg(`Vermogen ${p3} W i.p.v. ${tgtSend} W: doel opnieuw naar Tacx gestuurd (${hhmm()}).`+(devi<0?' Haal je het niet? Schakel naar een zwaarder verzet: de Flow remt minder bij lage snelheid.':''))}
+  if(run.miss>=25&&run.fixSeg!==run.i&&tr.dev){run.fixSeg=run.i;run.miss=0;msg(`Tacx volgt het doel niet: verbinding wordt opnieuw opgebouwd (${hhmm()}).`);try{tr.dev.gatt.disconnect()}catch(e){}}
+  if(tr.proto&&(tgtSend!==run.lastSent||now-run.lastSentAt>=2000)){if(tgtSend!==run.lastSent)run.lastChgAt=now;setPower(tgtSend);run.lastSent=tgtSend;run.lastSentAt=now}
+  // FE-C: om de 5 s nagaan welk doel de Tacx echt ingesteld heeft en meteen corrigeren als dat niet klopt.
+  if(tr.proto==='fec'&&now-(run.askAt||0)>=5000){run.askAt=now;fecAskTarget()}
+  if(tr.proto&&tr.ackAt&&now-tr.ackAt<6000&&tr.ackAt-(run.lastChgAt||0)>1500&&run.lastSent>=0&&Math.abs(tr.ackW-run.lastSent)>2){
+    const was=tr.ackW;tr.ackAt=0;setPower(run.lastSent);run.lastSentAt=now;msg(`Tacx stond op ${was} W i.p.v. ${run.lastSent} W: gecorrigeerd (${hhmm()}).`)}
   if(tr.proto&&tr.wOk&&Date.now()-tr.wOk>8000)msg('⚠ Tacx bevestigt het doelvermogen niet. Check de verbinding.');
   else if($('msg').textContent.startsWith('⚠ Tacx'))msg('');
   const live=!!tr.proto&&!run.paused&&tr.cad>0;
