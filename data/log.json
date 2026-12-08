@@ -1,8 +1,9 @@
 {"v":1,"updated":"2026-12-08","log":{
-"0ma":{"at":"2026-11-30T15:10:00.000Z","manual":true,"pct":1},
 "0di":{"activityId":25261213285,"at":"2026-12-02T20:31:00.000Z","avg":165,"hr":120,"min":58,"np":192,"pct":0.962,"source":"garmin"},
-"0zo":{"activityId":25312707887,"at":"2026-12-06T12:00:00Z","avg":145,"hr":121,"min":65,"np":181,"pct":1,"source":"garmin","type":"indoor"},
-"0kma":{"at":"2026-12-06T19:39:00.000Z","manual":true,"pct":1},
 "0kdo":{"at":"2026-12-06T19:39:00.000Z","manual":true,"pct":1},
-"1ma":{"activityId":25327743207,"at":"2026-12-08T21:10:00Z","avg":136,"hr":119,"min":44,"np":168,"pct":0.971,"source":"garmin","type":"indoor"}
+"0kma":{"at":"2026-12-06T19:39:00.000Z","manual":true,"pct":1},
+"0ma":{"at":"2026-11-30T15:10:00.000Z","manual":true,"pct":1},
+"0zo":{"activityId":25312707887,"at":"2026-12-06T12:00:00Z","avg":145,"hr":121,"min":65,"np":181,"pct":1,"source":"garmin","type":"indoor"},
+"1kma":{"at":"2026-12-07T07:37:25.597Z","cleared":true},
+"1ma":{"activityId":25327743207,"at":"2026-12-08T21:10:00Z","avg":136,"hr":119,"min":44,"note":"ingehaald op di 8/12","np":168,"pct":0.971,"source":"garmin","type":"indoor"}
 },"sleep":{}}
