@@ -6,4 +6,4 @@ Indoortrainingen en krachtsessies voor de Gran Fondo Strade Bianche (7 maart 202
 - Werkt in Chrome of Edge op laptop en Android. Installeren: open de site en kies "App installeren".
 - Resultaten worden per toestel in de browser bewaard.
 
-Open: https://peterb-naw.github.io/tacxtrainer/
+Open: https://peterb-naw.github.io/TacxTrainer/
