@@ -162,7 +162,7 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
 </head>
 <body>
 <header>
-  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12b</small></h1>
+  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12c</small></h1>
   <button id="btnDash">📊 Dashboard</button>
   <label class="ftp">FTP <input id="ftp" type="number" min="100" max="500"> W</label>
   <span class="grow"></span>
@@ -270,6 +270,7 @@ const S=(name,desc,segs)=>({name,desc,segs});
 const z2_45=(cad)=>S("45' duur Z2",cad?`Rustige duur in Z2, cadans ${cad}+.`:'Rustige duur in Z2. Ontspannen, neus-ademhaling.',build(45,[],{cad}));
 const hoog=()=>S("45' Z2 + hoge cadans","5×1' hoge cadans (110+) op Z2-vermogen.",build(45,[seg(5,P.z2,'Duur Z2'),...reps(5,1,P.z2,1,'Hoge cadans',110,P.z2)],{fillFirst:false}));
 const laag=(n=4,p=.80)=>S(`45' Z2 + ${n}×2' lage cadans`,`${n}×2' op ${Math.round(p*100)}% FTP aan 60 rpm. Zwaar verzet, zittend, romp stil.`,build(45,[seg(4,P.z2,'Duur Z2'),...reps(n,2,p,2,'Lage cadans',60,P.z2)]));
+const steil=(n,p,cad=65)=>S(`45' Z2 + ${n}×1' steil`,`${n}×1' op ${Math.round(p*100)}% FTP aan ${cad} rpm, 2' Z2 ertussen. Afwisselend zittend en staand: korte steile gravelstroken.`,build(45,[seg(4,P.z2,'Duur Z2'),...reps(n,1,p,2,'Steil',cad,P.z2)]));
 const los=(min,p=.55)=>S(`${min}' los`,p<.58?'Herstelrit, heel licht.':'Licht, Z1–Z2.',build(min,[],{fillP:p}));
 function ramp(){const s=[seg(8,.50,'Opwarmen',90,.65),seg(3,.50,'Klaarmaken')];for(let w=100;w<=460;w+=20)s.push(abs(1,w,`Rampentest ${w} W`,90));s.push(seg(8,.50,'Uitrijden',null,.40));return s}
 
@@ -283,29 +284,29 @@ const W=[
  {ma:z2_45(),di:S("Sweetspot 2×20'","2×20' sweetspot, 5' herstel.",build(60,reps(2,20,P.ss,5,'Sweetspot'))),do:laag(4,.80),za:"3u00 heuvels (bv. Vlaamse Ardennen)",kr:"Core Training 2"},
  {ma:z2_45(),di:S("Drempel 4×8'","4×8' op drempel, 4' herstel.",build(60,reps(4,8,P.thr,4,'Drempel'))),do:hoog(),za:"3u15, 4–6 hellingen tempo op",kr:"Core Training 2"},
  {ma:los(30),di:S("Rampentest","Elke minuut +20 W tot je de cadans niet meer houdt. Daarna Stop. Geschatte FTP = 75% van je beste minuut.",ramp()),do:z2_45(),za:"2u15 Z2",kr:"3×"},
- {ma:z2_45(),di:S("Drempel 4×10'","4×10' op drempel, 3' herstel.",build(60,reps(4,10,P.thr,3,'Drempel'))),do:S("45' Z2 + zeer lage cadans","6×1' op 85% FTP aan 55 rpm: steile gravelstroken.",build(45,[seg(3,P.z2,'Duur Z2'),...reps(6,1,.85,2,'Zeer lage cadans',55,P.z2)])),za:"3u30 gravel + korte steile hellingen",kr:"Core 2 + eenbenig"},
- {ma:z2_45(),di:S("VO2max 5×3' + sweetspot","5×3' VO2max, 3' herstel, daarna 10' sweetspot.",build(60,[...reps(5,3,P.vo2,3,'VO2max'),seg(4,P.z2,'Z2'),seg(10,P.ss,'Sweetspot')])),do:laag(4,.82),za:"3u45 gravel/heuvels, racevoeding testen",kr:"Core 2 + eenbenig"},
- {ma:z2_45(),di:S("Drempel 3×12'","3×12' op drempel, 5' herstel.",build(60,reps(3,12,P.thr,5,'Drempel'))),do:hoog(),za:"4u00, laatste uur tempo",kr:"Core 2 + eenbenig"},
- {ma:z2_45(),di:S("VO2max 6×3' + sweetspot","6×3' VO2max, 3' herstel, daarna 15' sweetspot.",build(60,[...reps(6,3,P.vo2,3,'VO2max'),seg(3,P.z2,'Z2'),seg(15,P.ss,'Sweetspot')])),do:z2_45(),za:"4u00–4u30 generale repetitie",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("Drempel 4×10'","4×10' op drempel, 3' herstel.",build(60,reps(4,10,P.thr,3,'Drempel'))),do:steil(6,1.10,70),za:"3u30 gravel + korte steile hellingen",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("VO2max 5×3' + sweetspot","5×3' VO2max, 3' herstel, daarna 10' sweetspot.",build(60,[...reps(5,3,P.vo2,3,'VO2max'),seg(4,P.z2,'Z2'),seg(10,P.ss,'Sweetspot')])),do:steil(7,1.15),za:"3u45 gravel/heuvels, racevoeding testen",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("Drempel 3×12'","3×12' op drempel, 5' herstel.",build(60,reps(3,12,P.thr,5,'Drempel'))),do:steil(8,1.15),za:"5u00, laatste uur tempo",kr:"Core 2 + eenbenig"},
+ {ma:z2_45(),di:S("VO2max 6×3' + sweetspot","6×3' VO2max, 3' herstel, daarna 15' sweetspot.",build(60,[...reps(6,3,P.vo2,3,'VO2max'),seg(3,P.z2,'Z2'),seg(15,P.ss,'Sweetspot')])),do:steil(8,1.20),za:"4u00–4u30 generale repetitie",kr:"Core 2 + eenbenig"},
  {ma:z2_45(),di:S("Sweetspot 3×8'","Taper: intensiteit houden, volume omlaag.",build(60,reps(3,8,P.ss,4,'Sweetspot'))),do:S("45' Z2 + 4×30\" vlot","4×30\" op 105% FTP.",build(45,[seg(5,P.z2,'Duur Z2'),...reps(4,.5,1.05,2,'Vlot',100,P.z2)])),za:"2u30 Z2 + 3×5' tempo",kr:"3×, licht"},
  {ma:los(30),di:S("45' met 3×3' racetempo","Raceweek: benen wakker houden.",build(45,reps(3,3,.85,3,'Racetempo'))),do:S("30' + 3 openers","3×1' op 110% FTP. Daarna niets zwaars meer.",build(30,[seg(3,P.z2,'Duur Z2'),...reps(3,1,1.10,2,'Opener',100,P.z2)])),za:"30–45' losrijden in Siena · zondag 7/3: Gran Fondo",kr:"1–2× licht, niets vanaf woensdag"}
 ];
 const DAYS=[['ma','Ma',0],['di','Di',1],['do','Do',3],['za','Za',5],['zo','Zo',6]];
-// Zaterdag: indoor-alternatief (90') voor de lange buitenrit. Geen VO2max/sprints zolang de huisarts geen akkoord gaf.
+// Zaterdag: indoor-alternatief (2u; herstelweek 90') voor de lange buitenrit. Geen VO2max/sprints zolang de huisarts geen akkoord gaf.
 const ZA=[
- S("Za 90' Z2 + 2×10' tempo","Alternatief voor de buitenrit. Rustige duur met 2×10' tempo (85% FTP) aan 85–90 rpm. Eet en drink zoals buiten: 1 bidon en 30–40 g koolhydraten per uur.",build(90,reps(2,10,P.tempo,5,'Tempo'))),
- S("Za 90' Z2 + 3×10' tempo","Meer tijd op tempo: het ritme waarmee je straks heuvels en gravel oprijdt. 5' Z2 tussen de blokken.",build(90,reps(3,10,P.tempo,5,'Tempo'))),
- S("Za 90' Z2 + 2×15' tempo + lage cadans","2×15' tempo, daarna 4×2' aan 60 rpm op 80% FTP: kracht voor de steile stroken. Zittend, romp stil.",build(90,[...reps(2,15,P.tempo,5,'Tempo'),seg(3,P.z2,'Z2'),...reps(4,2,.80,2,'Lage cadans',60,P.z2)])),
+ S("Za 2u Z2 + 2×10' tempo","Alternatief voor de buitenrit. Rustige duur met 2×10' tempo (85% FTP) aan 85–90 rpm. Eet en drink zoals buiten: 1 bidon en 30–40 g koolhydraten per uur.",build(120,reps(2,10,P.tempo,5,'Tempo'))),
+ S("Za 2u Z2 + 3×10' tempo","Meer tijd op tempo: het ritme waarmee je straks heuvels en gravel oprijdt. 5' Z2 tussen de blokken.",build(120,reps(3,10,P.tempo,5,'Tempo'))),
+ S("Za 2u Z2 + 2×15' tempo + lage cadans","2×15' tempo, daarna 4×2' aan 60 rpm op 80% FTP: kracht voor de steile stroken. Zittend, romp stil.",build(120,[...reps(2,15,P.tempo,5,'Tempo'),seg(3,P.z2,'Z2'),...reps(4,2,.80,2,'Lage cadans',60,P.z2)])),
  S("Za 90' Z2 los","Herstelweek: enkel duur op 65% FTP. Niet harder rijden dan gepland.",build(90,[],{fillP:.65})),
- S("Za 90' Z2 + 3×12' sweetspot","3×12' op 90% FTP, 5' herstel. Kernsessie voor je duurvermogen.",build(90,reps(3,12,P.ss,5,'Sweetspot'))),
- S("Za 90' Z2 + 2×20' sweetspot","2×20' op 90% FTP. Oefen je racevoeding: elk halfuur een gel of reep.",build(90,reps(2,20,P.ss,5,'Sweetspot'))),
- S("Za 90' Z2 + 3×15' sweetspot","3×15' op 90% FTP, 5' herstel. Hou de cadans rond 80 rpm, zoals op gravel.",build(90,reps(3,15,P.ss,5,'Sweetspot',80))),
- S("Za 90' Z2 + 3×5' tempo","Testweek: licht houden zodat je fris bent voor de rampentest.",build(90,reps(3,5,P.tempo,3,'Tempo'))),
- S("Za gravelsimulatie 6×5' met aanzet","Eerst Z2, dan 6×5': 15\" stevig aanzetten (130% FTP), daarna 4'45\" op 92% aan 65 rpm, zoals een steile gravelstrook. 3' herstel. Zittend, romp stil.",build(90,(()=>{const a=[];for(let i=0;i<6;i++){a.push(seg(.25,1.3,`Aanzet ${i+1}/6`,90),seg(4.75,.92,`Gravelstrook ${i+1}/6`,65));if(i<5)a.push(seg(3,P.rec,'Herstel'))}return a})(),{fillFirst:true})),
- S("Za 2×25' sweetspot op vermoeide benen","Eerst 30' Z2, dan 2×25' op 90% FTP. Zo train je de tweede helft van de koers.",build(90,reps(2,25,P.ss,5,'Sweetspot'),{fillFirst:true})),
- S("Za 3×20' op 88%","Bijna racebelasting: 3×20' op 88% FTP, 5' herstel. Test je volledige racevoeding.",build(90,reps(3,20,.88,5,'Racetempo'))),
- S("Za 90' Z2 + 2×20' op 88%","Laatste zware week. 2×20' op 88% FTP, 5' herstel.",build(90,reps(2,20,.88,5,'Racetempo'))),
- S("Za taper: 90' Z2 + 3×5' tempo","Volume omlaag, benen scherp houden.",build(90,reps(3,5,P.tempo,3,'Tempo'))),
+ S("Za 2u Z2 + 3×12' sweetspot","3×12' op 90% FTP, 5' herstel. Kernsessie voor je duurvermogen.",build(120,reps(3,12,P.ss,5,'Sweetspot'))),
+ S("Za 2u Z2 + 2×20' sweetspot","2×20' op 90% FTP. Oefen je racevoeding: elk halfuur een gel of reep.",build(120,reps(2,20,P.ss,5,'Sweetspot'))),
+ S("Za 2u Z2 + 3×15' sweetspot","3×15' op 90% FTP, 5' herstel. Hou de cadans rond 80 rpm, zoals op gravel.",build(120,reps(3,15,P.ss,5,'Sweetspot',80))),
+ S("Za 2u Z2 + 3×5' tempo","Testweek: licht houden zodat je fris bent voor de rampentest.",build(120,reps(3,5,P.tempo,3,'Tempo'))),
+ S("Za 2u gravelsimulatie 6×5' met aanzet","Eerst Z2, dan 6×5': 15\" stevig aanzetten (130% FTP), daarna 4'45\" op 92% aan 65 rpm, zoals een steile gravelstrook. 3' herstel. Zittend, romp stil.",build(120,(()=>{const a=[];for(let i=0;i<6;i++){a.push(seg(.25,1.3,`Aanzet ${i+1}/6`,90),seg(4.75,.92,`Gravelstrook ${i+1}/6`,65));if(i<5)a.push(seg(3,P.rec,'Herstel'))}return a})(),{fillFirst:true})),
+ S("Za 2u: 2×25' sweetspot op vermoeide benen","Eerst 60' Z2, dan 2×25' op 90% FTP. Zo train je de tweede helft van de koers.",build(120,reps(2,25,P.ss,5,'Sweetspot'),{fillFirst:true})),
+ S("Za 2u: 3×20' op 88%","Bijna racebelasting: 3×20' op 88% FTP, 5' herstel. Test je volledige racevoeding.",build(120,reps(3,20,.88,5,'Racetempo'))),
+ S("Za 2u Z2 + 2×20' op 88%","Laatste zware week. 2×20' op 88% FTP, 5' herstel.",build(120,reps(2,20,.88,5,'Racetempo'))),
+ S("Za taper: 2u Z2 + 3×5' tempo","Volume omlaag, benen scherp houden.",build(120,reps(3,5,P.tempo,3,'Tempo'))),
  S("Za 30' los + 3×30\" vlot","Dag voor de koers: enkel losdraaien en 3×30\" op 100% FTP.",build(30,[seg(5,P.z2,'Duur Z2'),...reps(3,.5,1.0,2,'Vlot',95,P.z2)]))
 ];
 W.forEach((wk,i)=>{wk.buiten=wk.za;wk.za=ZA[i]});
