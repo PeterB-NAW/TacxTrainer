@@ -162,7 +162,7 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
 </head>
 <body>
 <header>
-  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12c</small></h1>
+  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12d</small></h1>
   <button id="btnDash">📊 Dashboard</button>
   <label class="ftp">FTP <input id="ftp" type="number" min="100" max="500"> W</label>
   <span class="grow"></span>
@@ -640,7 +640,7 @@ function tick(first){
   const pos=segs.slice(0,run.i).reduce((a,s)=>a+s.s,0)+run.t;renderChart(pos);renderHr();
 }
 const HRZ=[[0,115,'var(--z1)','Herstel'],[115,135,'var(--z2)','Z2'],[135,144,'var(--z3)','Tempo'],[144,152,'var(--z4)','Sweetspot'],[152,158,'var(--z5)','Drempel'],[158,250,'var(--z6)','VO2']];
-function hrTarget(sg){if(/Opwarm|Uitrij|Klaarmak/.test(sg.t))return [0,135,'≤ Z2'];const p=segPct(sg);const z=HRZ[p<.6?0:p<.76?1:p<.88?2:p<.96?3:p<1.06?4:5];return [z[0],z[1],z[3]]}
+function hrTarget(sg){if(/Opwarm|Uitrij|Klaarmak|^Herstel/.test(sg.t))return [0,135,'≤ Z2'];const p=segPct(sg);const z=HRZ[p<.6?0:p<.76?1:p<.88?2:p<.96?3:p<1.06?4:5];return [z[0],z[1],z[3]]}
 const hzTxt=z=>z[0]===0?'< '+z[1]:z[1]>200?'> '+z[0]:z[0]+'–'+z[1];
 function renderHr(){
   const svg=$('hrchart'),Wd=svg.clientWidth||1000,H=svg.clientHeight||190,L=run.log.filter(r=>r.hr>0);
