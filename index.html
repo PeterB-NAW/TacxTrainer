@@ -48,6 +48,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.cur td{background:var(--acc2);font-weight:600}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
 #ride{display:none}
+.nb{background:var(--bg);border-radius:10px;padding:8px 12px;margin:0 0 6px;border-left:4px solid var(--acc)}
+.nb .nbh{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.nb .nbt{font-weight:700;font-size:17px;margin:2px 0 4px}
+.nb .nbg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nb .l{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.nb .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nb.soon{border-left-color:var(--z5);background:color-mix(in srgb,var(--z5) 14%,var(--bg))}
+.nb.last .nbg{display:none}
 .big{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
 @media (max-width:700px){.big{grid-template-columns:repeat(2,1fr)}}
 .m{background:var(--bg);border-radius:10px;padding:6px 10px;transition:background .3s}
@@ -154,7 +162,7 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
 </head>
 <body>
 <header>
-  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12</small></h1>
+  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12b</small></h1>
   <button id="btnDash">📊 Dashboard</button>
   <label class="ftp">FTP <input id="ftp" type="number" min="100" max="500"> W</label>
   <span class="grow"></span>
@@ -173,7 +181,7 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
       <h2 id="title"></h2>
       <p class="sub" id="desc"></p>
       <div id="ride">
-        <div class="row"><span id="seglabel"></span><span id="cue"></span><span class="grow"></span><span id="nextlbl" class="sub" style="margin:0"></span></div>
+        <div class="row"><span id="seglabel"></span><span id="cue"></span><span class="grow"></span><span id="nextlbl" class="sub" style="margin:0;display:none"></span></div>
         <div class="big">
           <div class="m tgt"><div class="l">Doel</div><div class="v" id="vT">–<small> W</small></div></div>
           <div class="m" id="mP"><div class="l">Vermogen (3s)</div><div class="v" id="vP">–<small> W</small></div></div>
@@ -184,6 +192,8 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
           <div class="m"><div class="l">Intensiteit</div><div class="v" id="vI">100<small>%</small></div></div>
           <div class="m"><div class="l">Gem. vermogen</div><div class="v" id="vA">–<small> W</small></div></div>
         </div>
+        <div id="nextBox" class="nb"><div class="nbh"><span>Volgend blok</span><span id="nbIn"></span></div><div class="nbt" id="nbT">–</div>
+          <div class="nbg"><div><div class="l">Duur</div><div class="v" id="nbD">–</div></div><div><div class="l">Vermogen</div><div class="v" id="nbW">–</div></div><div><div class="l">Cadans</div><div class="v" id="nbC">–</div></div></div></div>
         <div class="ct">Hartslag</div>
         <svg id="hrchart" preserveAspectRatio="none"></svg>
         <div class="ct">Training</div>
@@ -612,6 +622,11 @@ function tick(first){
   const all=run.log.filter(r=>r.pw>0);const avg=all.length?Math.round(all.reduce((a,r)=>a+r.pw,0)/all.length):0;
   $('seglabel').textContent=sg.t;$('cue').textContent=(run.paused?' · Pauze':autoP?' · Trap om verder te gaan':'')+(sg.c?` · cadans ${sg.c}`:'');
   const nx=segs[run.i+1];$('nextlbl').textContent=nx?`Volgende: ${nx.t} · ${wattAt(nx,0,nx.w?1:run.inten)} W`:'Laatste blok';
+  {const nb=$('nextBox'),rest=sg.s-run.t;
+   if(nx){const i0=nx.w?1:run.inten,w0=wattAt(nx,0,i0),w1=wattAt(nx,nx.s,i0);
+     $('nbT').textContent=nx.t;$('nbD').textContent=fmt(nx.s);$('nbW').textContent=w0===w1?w0+' W':w0+'→'+w1+' W';
+     $('nbC').textContent=nx.c?nx.c+' rpm':'vrij';$('nbIn').textContent='start over '+fmt(rest);nb.className='nb'+(rest<=10?' soon':'')}
+   else{$('nbT').textContent='Laatste blok, daarna klaar';$('nbIn').textContent='nog '+fmt(rest);nb.className='nb last'}}
   $('vT').innerHTML=tgt+'<small> W</small>';$('vP').innerHTML=(tr.proto?p3:'–')+'<small> W</small>';
   const tc=sg.c||90,dc=tr.cad?Math.abs(tr.cad-tc)/tc:0;$('mC').className='m '+band(tr.cad,tc);
   $('vC').innerHTML=`<span class="${dc>.10?'cb':dc>.05?'cw':''}">${tr.proto?tr.cad:'–'}</span><small> / ${tc} rpm</small>`;
