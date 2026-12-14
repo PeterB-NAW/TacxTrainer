@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-12",
+ "updated": "2026-12-14",
  "log": {
   "0di": {
    "activityId": 25261213285,
@@ -64,6 +64,17 @@
    "pct": 1,
    "source": "garmin",
    "type": "buiten"
+  },
+  "2ma": {
+   "activityId": 25389395608,
+   "at": "2026-12-14T11:20:00Z",
+   "avg": 161,
+   "hr": 113,
+   "min": 47,
+   "np": 168,
+   "pct": 1,
+   "source": "garmin",
+   "type": "indoor"
   }
  },
  "sleep": {}
