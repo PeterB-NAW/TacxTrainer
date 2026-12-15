@@ -648,7 +648,7 @@ function tick(first){
   const pos=segs.slice(0,run.i).reduce((a,s)=>a+s.s,0)+run.t;renderChart(pos);renderHr();
 }
 const HRZ=[[0,115,'var(--z1)','Herstel'],[115,135,'var(--z2)','Z2'],[135,144,'var(--z3)','Tempo'],[144,152,'var(--z4)','Sweetspot'],[152,158,'var(--z5)','Drempel'],[158,250,'var(--z6)','VO2']];
-function hrTarget(sg){if(/Opwarm|Uitrij|Klaarmak|^Herstel/.test(sg.t))return [0,135,'≤ Z2'];const p=segPct(sg);const z=HRZ[p<.6?0:p<.76?1:p<.88?2:p<.96?3:p<1.06?4:5];return [z[0],z[1],z[3]]}
+function hrTarget(sg){if(/Opwarm|Uitrij|Klaarmak|^Herstel/.test(sg.t))return [0,135,'≤ Z2'];const p=segPct(sg);const i=p<.6?0:p<.76?1:p<.88?2:p<.96?3:p<1.06?4:5;if(i===3)return [135,148,'Sweetspot'];const z=HRZ[i];return [z[0],z[1],z[3]]}
 const hzTxt=z=>z[0]===0?'< '+z[1]:z[1]>200?'> '+z[0]:z[0]+'–'+z[1];
 function renderHr(){
   const svg=$('hrchart'),Wd=svg.clientWidth||1000,H=svg.clientHeight||190,L=run.log.filter(r=>r.hr>0);
