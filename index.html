@@ -133,6 +133,14 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
 #kRun{text-align:center}
 #kRun .figbig{margin:8px auto;max-height:28vh;width:auto;max-width:100%}
 #kRun .khow{margin-left:auto;margin-right:auto}
+.bsum{margin-top:10px;color:var(--ink)}
+.bshead{display:flex;gap:14px;align-items:center}
+.bstot{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.bstot small{font-size:16px;font-weight:500;color:var(--mut)}
+table.bs{font-size:13px;margin-top:8px;min-width:560px}
+table.bs td{padding:4px 6px;white-space:nowrap}
+table.bs tr.skip td{color:var(--mut)}
+.sc{font-weight:700}.sc.g{color:var(--z3)}.sc.o{color:var(--z5)}.sc.r{color:var(--z6)}
 .wkall{width:100%;margin-top:4px;padding:10px;color:var(--acc);font-weight:600}
 @media (max-width:700px){
   header{gap:8px;padding:10px 12px}
@@ -162,7 +170,7 @@ body.kring #kList,body.kring #kTitle,body.kring #kDone,body.kring #kStart{displa
 </head>
 <body>
 <header>
-  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 9/12d</small></h1>
+  <h1>TacxTrainer <small id="ver" style="font-size:11px;color:var(--mut);font-weight:400">v 15/12</small></h1>
   <button id="btnDash">📊 Dashboard</button>
   <label class="ftp">FTP <input id="ftp" type="number" min="100" max="500"> W</label>
   <span class="grow"></span>
@@ -587,7 +595,7 @@ function tick(first){
   const autoP=tr.proto&&run.idle>=3;
   if(!first&&!run.paused&&!autoP){
     run.t++;run.el++;
-    run.log.push({t:Math.round((Date.now()-run.startAt)/1000),pw:tr.power,cad:tr.cad,hr,tg:wattAt(segs[run.i],run.t,segs[run.i].w?1:run.inten),sp:tr.speed,pos:segs.slice(0,run.i).reduce((a,s)=>a+s.s,0)+run.t});
+    run.log.push({i:run.i,bt:run.t,t:Math.round((Date.now()-run.startAt)/1000),pw:tr.power,cad:tr.cad,hr,tg:wattAt(segs[run.i],run.t,segs[run.i].w?1:run.inten),sp:tr.speed,pos:segs.slice(0,run.i).reduce((a,s)=>a+s.s,0)+run.t});
     run.dist+=tr.speed||0;
     (run.segPw[run.i]=run.segPw[run.i]||[]).push(tr.power);
     const left=segs[run.i].s-run.t;if(left>0&&left<=3)beep(left===1?1200:880);
@@ -671,11 +679,48 @@ function finish(complete){
     const est=Math.round(best*.75);h+=`<br>Beste minuut: ${Math.round(best)} W → geschatte FTP <b>${est} W</b> <button id="useFtp">Gebruik als FTP</button>`;
     setTimeout(()=>{const b=$('useFtp');if(b)b.onclick=()=>{setFtp(est);b.textContent='Opgeslagen'}},0)}
   const pct=Math.min(1,run.el/dur(segs)),bk=sel.w+sel.d;
-  if(run.el>=60){const pv=log[bk];if(!pv||pv.cleared||pct>=Number(pv.pct||0)){log[bk]={pct:+pct.toFixed(3),min:Math.round(run.el/60),avg,np,hr:ahr,at:new Date().toISOString()};store.set('log',log);syncDone();saveCloud()}}
+  const bs=blockSummary(segs,L);
+  if(run.el>=60){const pv=log[bk];if(!pv||pv.cleared||pct>=Number(pv.pct||0)){log[bk]={pct:+pct.toFixed(3),min:Math.round(run.el/60),avg,np,hr:ahr,score:bs.total,at:new Date().toISOString()};store.set('log',log);syncDone();saveCloud()}}
   h+=`<br>${Math.round(pct*100)}% van de training gedaan${pct>=.75?' · telt als goed ✓':' · onder 75%: telt niet als goed'}`;
+  h+=bs.html;
   $('summary').innerHTML=h;$('summary').style.display='block';
   if(L.length>10)$('btnTcx').style.display='inline-block';
   renderAll();
+}
+// Samenvatting per blok. Vermogen "gerespecteerd" = binnen ±10% van het doel (eerste seconden van een blok tellen niet: ERG moet bijsturen).
+// Hartslag telt enkel bij werkblokken van 4 min of langer, vanaf de 2e minuut (hartslag reageert traag); opwarmen, herstel en uitrijden niet.
+// Blokscore = voltooid deel × (60% vermogen + 40% hartslag), of enkel vermogen als er geen hartslag telt. Totaal = gewogen naar geplande duur.
+function blockSummary(segs,L){
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const hasPw=L.some(r=>r.pw>0),hasHr=L.some(r=>r.hr>0);
+  let sw=0,ss=0,pS=0,pN=0,hS=0,hN=0,planned=0;
+  const rows=segs.map((sg,i)=>{
+    const R=L.filter(r=>r.i===i),comp=Math.min(1,R.length/sg.s);planned+=sg.s;
+    const P=R.filter(r=>r.bt>Math.min(15,sg.s/4)&&r.tg>0);
+    const pwOk=hasPw&&P.length?P.filter(r=>Math.abs(r.pw-r.tg)/r.tg<=.10).length/P.length:null;
+    const hrScored=sg.s>=240&&!/Opwarm|Uitrij|Klaarmak|^Herstel|^Z1/.test(sg.t),hz=hrTarget(sg);
+    const H=hrScored?R.filter(r=>r.hr>0&&r.bt>60):[];
+    const hrOk=H.length>=30?H.filter(r=>r.hr>=hz[0]&&r.hr<=hz[1]).length/H.length:null;
+    const q=pwOk!=null&&hrOk!=null?.6*pwOk+.4*hrOk:pwOk!=null?pwOk:hrOk!=null?hrOk:1;
+    const sc=R.length?comp*q:0;
+    sw+=sg.s;ss+=sc*sg.s;if(pwOk!=null){pS+=pwOk*P.length;pN+=P.length}if(hrOk!=null){hS+=hrOk*H.length;hN+=H.length}
+    const tgt=R.length?Math.round(mean(R.map(r=>r.tg))):Math.round(sg.w||FTP*segPct(sg));
+    const aHr=R.filter(r=>r.hr>0);
+    return {sg,n:R.length,tgt,aP:hasPw&&R.length?Math.round(mean(R.map(r=>r.pw))):null,pwOk,aH:aHr.length?Math.round(mean(aHr.map(r=>r.hr))):null,hz,hrScored,hrOk,sc}});
+  const total=sw?Math.round(ss/sw*100):0;
+  const cls=v=>v==null?'':v>=.85?'g':v>=.7?'o':'r',pc=v=>v==null?'–':Math.round(v*100)+'%';
+  const doneS=rows.reduce((a,r)=>a+r.n,0);
+  const verdict=total>=85?'Sterk uitgevoerd.':total>=70?'Redelijk: kijk welke blokken rood of oranje zijn.':'Onder de maat: de training werd niet uitgevoerd zoals gepland.';
+  let h=`<div class="bsum"><div class="bshead"><span class="bstot sc ${cls(total/100)}">${total}<small>/100</small></span><span><b>Totaalscore</b> · ${verdict}<br>`+
+    `Duur ${fmt(doneS)} / ${fmt(planned)} gepland · vermogen ${pN?pc(pS/pN):'–'} binnen ±10% van het doel · hartslag ${hN?pc(hS/hN):hasHr?'–':'niet gemeten'} in de doelzone</span></div>`+
+    `<div style="overflow-x:auto"><table class="bs"><tr><td><b>Blok</b></td><td class="n"><b>Duur</b></td><td class="n"><b>Gem. W / doel</b></td><td class="n"><b>W ok</b></td><td class="n"><b>Gem. HR / zone</b></td><td class="n"><b>HR ok</b></td><td class="n"><b>Score</b></td></tr>`;
+  rows.forEach(r=>{h+=`<tr${r.n?'':' class="skip"'}><td><span class="sw" style="background:${zoneCol(segPct(r.sg))}"></span>${esc(r.sg.t)}</td>`+
+    `<td class="n">${r.n?fmt(r.n)+' / '+fmt(r.sg.s):'overgeslagen'}</td>`+
+    `<td class="n">${r.aP!=null?r.aP:'–'} / ${r.tgt}</td><td class="n sc ${cls(r.pwOk)}">${pc(r.pwOk)}</td>`+
+    `<td class="n">${r.aH!=null?r.aH:'–'}${r.hrScored?' / '+hzTxt(r.hz):''}</td><td class="n sc ${cls(r.hrOk)}">${r.hrScored?pc(r.hrOk):''}</td>`+
+    `<td class="n sc ${cls(r.n?r.sc:0)}">${Math.round(r.sc*100)}</td></tr>`});
+  h+=`</table></div><p class="sub" style="margin:6px 0 0">Score per blok = voltooid deel × (60% vermogen binnen ±10% + 40% hartslag in zone). Hartslag telt enkel bij werkblokken van 4 min of meer, vanaf de 2e minuut.</p></div>`;
+  return {total,html:h};
 }
 function tcx(){
   const L=run.log,t0=run.startAt,iso=t=>new Date(t).toISOString();let dist=0;
