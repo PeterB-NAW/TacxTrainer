@@ -77,6 +77,17 @@
    "source": "app",
    "type": "indoor"
   },
+  "2do": {
+   "activityId": 25421386866,
+   "at": "2026-12-17T11:19:00Z",
+   "avg": 138,
+   "hr": 109,
+   "min": 55,
+   "np": 166,
+   "pct": 1,
+   "source": "garmin",
+   "type": "indoor"
+  },
   "2ma": {
    "activityId": 25389395608,
    "at": "2026-12-14T11:20:00Z",
@@ -90,6 +101,6 @@
   }
  },
  "sleep": {},
- "updated": "2026-12-15",
+ "updated": "2026-12-17",
  "v": 1
 }
