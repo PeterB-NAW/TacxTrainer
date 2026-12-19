@@ -318,6 +318,8 @@ const ZA=[
  S("Za 30' los + 3×30\" vlot","Dag voor de koers: enkel losdraaien en 3×30\" op 100% FTP.",build(30,[seg(5,P.z2,'Duur Z2'),...reps(3,.5,1.0,2,'Vlot',95,P.z2)]))
 ];
 W.forEach((wk,i)=>{wk.buiten=wk.za;wk.za=ZA[i]});
+// Eenmalig za 19/12 (week 3): op vraag van Peter 1,5u indoor i.p.v. 2u. Zelfde kern als het schema, minder Z2.
+W[2].za=S("Za 90' Z2 + 2×15' tempo + lage cadans","Ingekorte versie (1,5u) van de zaterdagsessie. 2×15' tempo (85% FTP) aan 85–90 rpm, 5' Z2 ertussen; daarna 4×2' op 80% aan 60 rpm: zittend, romp stil, geen pieken. Rest rustig Z2. Hartslag tempo ±135–144, niet boven 148. 1 bidon (500–750 ml, met elektrolyten) en 30–40 g koolhydraten in het tweede halfuur.",build(90,[...reps(2,15,P.tempo,5,'Tempo',88,P.z2),seg(3,P.z2,'Z2'),...reps(4,2,.80,2,'Lage cadans',60,P.z2)]));
 W[0].zo=S("Rampentest","FTP-test. Elke minuut +20 W tot je de cadans niet meer houdt. Daarna Stop. Geschatte FTP = 75% van je beste minuut.",ramp());
 
 // ---------- Hulpfuncties ----------
