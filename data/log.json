@@ -98,9 +98,20 @@
    "pct": 1,
    "source": "garmin",
    "type": "indoor"
+  },
+  "2za": {
+   "activityId": 25440558709,
+   "at": "2026-12-19T11:18:00Z",
+   "avg": 188,
+   "hr": 121,
+   "min": 80,
+   "np": 194,
+   "pct": 0.666,
+   "source": "garmin",
+   "type": "indoor"
   }
  },
  "sleep": {},
- "updated": "2026-12-17",
+ "updated": "2026-12-19",
  "v": 1
 }
