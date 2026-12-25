@@ -120,9 +120,20 @@
    "pct": 1,
    "source": "garmin",
    "type": "indoor"
+  },
+  "3do": {
+   "activityId": 25499978284,
+   "at": "2026-12-25T11:18:00Z",
+   "avg": 166,
+   "hr": 112,
+   "min": 73,
+   "np": 167,
+   "pct": 1,
+   "source": "garmin",
+   "type": "indoor"
   }
  },
  "sleep": {},
- "updated": "2026-12-23",
+ "updated": "2026-12-25",
  "v": 1
 }
