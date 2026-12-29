@@ -131,9 +131,20 @@
    "pct": 1,
    "source": "garmin",
    "type": "indoor"
+  },
+  "4di": {
+   "activityId": 25545608598,
+   "at": "2026-12-29T18:18:30Z",
+   "avg": 200,
+   "hr": 126,
+   "min": 59,
+   "np": 216,
+   "pct": 0.976,
+   "source": "garmin",
+   "type": "indoor"
   }
  },
  "sleep": {},
- "updated": "2026-12-25",
+ "updated": "2026-12-29",
  "v": 1
 }
