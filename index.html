@@ -252,7 +252,7 @@ const START = new Date(2026,10,30); // ma 30/11/2026 = week 1
 const RACE = new Date(2027,2,7);
 const store = {get(k,d){try{const v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
                set(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
-let FTP = store.get('ftp',254);if(FTP===274&&!store.get('ftp254',false)){FTP=254;store.set('ftp',254);store.set('ftp254',true)}
+let FTP = store.get('ftp',260);if(!store.get('ftp260',false)){FTP=260;store.set('ftp',260);store.set('ftp260',true)}
 let done = store.get('done',{});
 let log = store.get('log',{});
 let sleep = store.get('sleep',{});
